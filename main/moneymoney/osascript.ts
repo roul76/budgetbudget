@@ -1,4 +1,5 @@
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
+
 const MB = 1024 * 1024;
 
 type ErrWithStdErr = Error & {
@@ -7,16 +8,14 @@ type ErrWithStdErr = Error & {
 
 function addStdErr(err: Error, stderr?: string): ErrWithStdErr {
   (err as ErrWithStdErr).stderr = stderr;
-
   return err;
 }
 
 export default function osascript(scriptFile: string, ...args: string[]) {
   return new Promise<string>((resolve, reject) => {
-    exec(
-      `osascript ${scriptFile} ${args
-        .map((arg) => `"${arg.replace(/"/g, '\\"')}"`)
-        .join(' ')}`,
+    execFile(
+      'osascript',
+      [scriptFile, ...args],
       { maxBuffer: 100 * MB },
       (err, stdout, stderr) => {
         if (err) {
@@ -24,7 +23,7 @@ export default function osascript(scriptFile: string, ...args: string[]) {
         }
         if (typeof stdout !== 'string') {
           return reject(
-            new Error('Unexpectedly got non-string from oascript stdout'),
+            new Error('Unexpectedly got non-string from osascript stdout'),
           );
         }
         resolve(stdout);
