@@ -1,17 +1,28 @@
 import { Transaction, AmountWithTransactions, Balances } from './Types';
-import { formatDateKey } from '../lib';
+
+/* Fast YYYY-MM key generation avoiding per-transaction date-fns format() parsing overhead */
+function fastMonthKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = date.getMonth() + 1;
+  return month < 10 ? `${year}-0${month}` : `${year}-${month}`;
+}
 
 export default function calculateBalances(
   transactions: Transaction[],
   defaultCategoryIds: string[],
-  ignorePendingTransactions: boolean
+  ignorePendingTransactions: boolean,
 ): Balances {
-  return transactions.reduce((memo, transaction) => {
+  const defaultCategorySet = new Set(defaultCategoryIds);
+  const balances: Balances = {};
+
+  for (let i = 0; i < transactions.length; i++) {
+    const transaction = transactions[i];
     if (!transaction.booked && ignorePendingTransactions) {
-      return memo;
+      continue;
     }
-    const key = formatDateKey(transaction.bookingDate);
-    let balance = memo[key];
+
+    const key = fastMonthKey(transaction.bookingDate);
+    let balance = balances[key];
     if (!balance) {
       balance = {
         total: 0,
@@ -21,28 +32,30 @@ export default function calculateBalances(
           transactions: [],
         },
       };
-      memo[key] = balance;
+      balances[key] = balance;
     }
 
     balance.total += transaction.amount;
 
     const categoryId = transaction.categoryUuid;
+    let bucket: AmountWithTransactions;
 
-    let amount: AmountWithTransactions;
-    if (defaultCategoryIds.includes(categoryId)) {
-      amount = balance.uncategorised;
+    if (defaultCategorySet.has(categoryId)) {
+      bucket = balance.uncategorised;
     } else {
-      if (!balance.categories[categoryId]) {
-        balance.categories[categoryId] = {
+      bucket = balance.categories[categoryId];
+      if (!bucket) {
+        bucket = {
           amount: 0,
           transactions: [],
         };
+        balance.categories[categoryId] = bucket;
       }
-      amount = balance.categories[categoryId];
     }
-    amount.amount += transaction.amount;
-    amount.transactions.push(transaction);
 
-    return memo;
-  }, {} as Balances);
+    bucket.amount += transaction.amount;
+    bucket.transactions.push(transaction);
+  }
+
+  return balances;
 }

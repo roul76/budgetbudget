@@ -1,4 +1,5 @@
 import { useMemo, useCallback, useState, useRef } from 'react';
+import { ipcRenderer } from 'electron';
 import getTransactions, {
   TransactionsResource,
   filterCurrency,
@@ -29,7 +30,17 @@ const pSettings = initialInitData.then(([_, { settings }]) => {
   initialSettings = settings;
   return settings;
 });
-const initialAccountsRes = getAccounts();
+
+/* Lazily initialize accounts resource so budget startup skips unnecessary AppleScript calls */
+type RawAccountsResource = ReturnType<typeof getAccounts>;
+let initialAccountsRes: RawAccountsResource | null = null;
+function getInitialAccountsRes(): RawAccountsResource {
+  if (!initialAccountsRes) {
+    initialAccountsRes = getAccounts();
+  }
+  return initialAccountsRes;
+}
+
 const initialCategoriesRes = getCategories();
 const initialTransactionsRes = getTransactions(pSettings);
 
@@ -42,6 +53,9 @@ function ignoreError(cb: () => void) {
 }
 
 initialInitData.then(([initialView]) => {
+  /* Force a full export whenever a budget file is freshly opened in a window */
+  ipcRenderer.invoke('MM_RESET_FULL_CACHE').catch(() => {});
+
   switch (initialView) {
     case 'budget':
       ignoreError(() => initialCategoriesRes());
@@ -49,7 +63,7 @@ initialInitData.then(([initialView]) => {
       break;
     case 'settings':
     case 'new':
-      ignoreError(() => initialAccountsRes());
+      ignoreError(() => getInitialAccountsRes()());
       break;
   }
 });
@@ -70,7 +84,9 @@ export function useMoneyMoney(): [
 
   const settingsRef = useRef(initialSettings);
 
-  const [readAccounts, setAccountsRes] = useState(() => initialAccountsRes);
+  const [readAccounts, setAccountsRes] = useState<RawAccountsResource>(() =>
+    getInitialAccountsRes(),
+  );
   const [readCategories, setCategoriesRes] = useState(
     () => initialCategoriesRes,
   );
@@ -79,7 +95,11 @@ export function useMoneyMoney(): [
   );
 
   const refreshAll = useCallback(() => {
+    /* Invalidate main-process metadata cache before re-fetching */
+    ipcRenderer.invoke('MM_CLEAR_CACHE').catch(() => {});
+
     const newAccountsRes = getAccounts();
+    initialAccountsRes = newAccountsRes;
     setAccountsRes(() => newAccountsRes);
 
     const newCategoriesRes = getCategories();
