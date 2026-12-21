@@ -1,6 +1,7 @@
 @import '../../lib/mixins.scss';
 
 .month {
+  contain: layout style;
   min-height: calc(100vh - var(--header-height) - var(--scrollbar-y, 0));
   min-width: calc(100vw - var(--sidebar-width) - var(--scrollbar-x, 0));
   max-width: calc(100vw - var(--sidebar-width) - var(--scrollbar-x, 0));
@@ -19,7 +20,6 @@
   min-height: 100%;
   border-right: 1px solid var(--element-border-color);
   padding-bottom: calc(300px - var(--month-header-height));
-  transition: padding 200ms ease-out;
 }
 .title {
   text-align: center;
@@ -31,7 +31,6 @@
   z-index: 20;
   top: 0px;
   height: var(--month-header-height);
-  transition: height 200ms ease-out;
   background: var(--background-color);
 }
 

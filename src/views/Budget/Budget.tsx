@@ -35,13 +35,14 @@ export default function Budget({
   moneyMoney,
   numberFormatter,
 }: Props) {
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const sidebarRef = useRef<HTMLDivElement | null>(null);
-  const sliderRef = useRef<HTMLDivElement | null>(null);
   const onSliderScrollRef = useRef<((target: HTMLDivElement) => void) | null>(
     null,
   );
   const [scrollTo, setScrollTo] = useState<ScrollTo | null>(null);
   const { months, extendFuture, categories } = useBudgetData(state, moneyMoney);
+
   const handleHeaderMonthClick = useCallback(
     (key: string) => {
       if (!scrollTo) {
@@ -53,25 +54,28 @@ export default function Budget({
         const last = months[months.length - 1].date;
         const difference = differenceInCalendarMonths(target, last);
         extendFuture(difference + 2);
-        setTimeout(() => {
+        window.requestAnimationFrame(() => {
           scrollTo(months.length + difference - 1);
-        }, 0);
+        });
       } else {
         scrollTo(index);
       }
     },
     [months, extendFuture, scrollTo],
   );
+
   useEffect(() => {
     if (scrollTo) {
       const today = getToday();
-      scrollTo(
-        months.findIndex(({ date }) => isSameMonth(today, date)),
-        'auto',
-      );
+      const todayIndex = months.findIndex(({ date }) => isSameMonth(today, date));
+      if (todayIndex !== -1) {
+        /* Place previous month on the left so current month sits on the right (2-col) or center (3-col) */
+        scrollTo(Math.max(todayIndex - 1, 0), 'auto');
+      }
     }
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [scrollTo]);
+
   const loadMore = useCallback(() => {
     extendFuture(12);
   }, [extendFuture]);
@@ -81,50 +85,45 @@ export default function Budget({
       <VisibleMothContextProvider>
         <HeaderHeightProvider>
           <Content
-            flex
             header={
               <BudgetHeader
                 onClick={handleHeaderMonthClick}
                 scrollRef={onSliderScrollRef}
+                scrollContainerRef={scrollContainerRef}
               />
             }
           >
-            <CategorySidebar
-              syncScrollY={sliderRef}
-              innerRef={sidebarRef}
-              budgetName={state.name}
-              dispatch={dispatch}
-              collapsedCategories={state.settings.collapsedCategories}
-              categories={categories || []}
-            />
-            <InfiniteSlider
-              style={
-                sidebarRef.current
-                  ? ({
-                      '--sidebar-height': `${sidebarRef.current.scrollHeight}px`,
-                    } as any)
-                  : undefined
-              }
-              innerRef={sliderRef}
-              onScrollRef={onSliderScrollRef}
-              className={styles.budgetSlider}
-              loadMore={loadMore}
-              syncScrollY={sidebarRef}
-              getScrollTo={setScrollTo}
-            >
-              {months.map((month) => (
-                <Month
-                  key={month.key}
-                  monthKey={month.key}
-                  date={month.date}
+            <div ref={scrollContainerRef} className={styles.scrollWrapper}>
+              <div className={styles.scrollInner}>
+                <CategorySidebar
+                  innerRef={sidebarRef}
+                  budgetName={state.name}
                   dispatch={dispatch}
                   collapsedCategories={state.settings.collapsedCategories}
-                  month={month}
                   categories={categories || []}
-                  numberFormatter={numberFormatter}
                 />
-              ))}
-            </InfiniteSlider>
+                <InfiniteSlider
+                  innerRef={scrollContainerRef}
+                  onScrollRef={onSliderScrollRef}
+                  className={styles.budgetSlider}
+                  loadMore={loadMore}
+                  getScrollTo={setScrollTo}
+                >
+                  {months.map((month) => (
+                    <Month
+                      key={month.key}
+                      monthKey={month.key}
+                      date={month.date}
+                      dispatch={dispatch}
+                      collapsedCategories={state.settings.collapsedCategories}
+                      month={month}
+                      categories={categories || []}
+                      numberFormatter={numberFormatter}
+                    />
+                  ))}
+                </InfiniteSlider>
+              </div>
+            </div>
           </Content>
         </HeaderHeightProvider>
       </VisibleMothContextProvider>

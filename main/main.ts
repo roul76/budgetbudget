@@ -14,10 +14,14 @@ import moneymoneyHandlers from './moneymoney/handlers';
 import getSettings from '../src/shared/settings';
 import { autoUpdater } from 'electron-updater';
 
+/* Prevent SharedImage and CALayer OpenGL compositor errors in Electron 12 on Intel Macs */
+app.commandLine.appendSwitch('disable-mac-overlays');
+app.commandLine.appendSwitch('disable-gpu-compositing');
+
 autoUpdater.channel = 'alpha';
 
 export default function main() {
-  /* ref https://github.com/Xiphe/budgetbudget/issues/12 */
+  /* ref https://github.com */
   app.allowRendererProcessReuse = true;
 
   disableUnused(app);

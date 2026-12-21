@@ -94,13 +94,16 @@ export default function createWindowManager(
       minWidth: 500,
       minHeight: 300,
       titleBarStyle: 'hiddenInset',
-      vibrancy: 'sidebar',
+      /* Opaque background prevents expensive window-wide vibrancy compositing on Intel GPUs */
+      backgroundColor: '#242424',
       webPreferences: {
         enableBlinkFeatures: 'CSSColorSchemeUARendering',
         worldSafeExecuteJavaScript: true,
         enableRemoteModule: true,
         contextIsolation: false,
         nodeIntegration: true,
+        /* Prevent background timer throttling from freezing the UI after idle periods */
+        backgroundThrottling: false,
       },
     });
 

@@ -8,45 +8,37 @@ import { mapCategories } from '../../lib';
 type Props = {
   categories: Category[];
   innerRef: MutableRefObject<HTMLDivElement | null>;
-  syncScrollY: MutableRefObject<HTMLDivElement | null>;
   budgetName: string;
   collapsedCategories?: string[];
   dispatch: Dispatch<Action>;
 };
+
 export default function CategorySidebar({
   categories,
   innerRef,
   budgetName,
   collapsedCategories = [],
   dispatch,
-  syncScrollY,
 }: Props) {
-  const syncScroll = useCallback(
-    ({ target: { scrollTop } }) => {
-      if (syncScrollY.current) {
-        syncScrollY.current.scrollTop = scrollTop;
-      }
-    },
-    [syncScrollY],
-  );
   const showCategory = useCallback(
     (ev: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
       dispatch({
         type: ACTION_SETTINGS_SET_CATEGORY_COLLAPSED,
         payload: {
-          id: (ev.target as HTMLButtonElement).name,
+          id: ev.currentTarget.name,
           collapsed: false,
         },
       });
     },
     [dispatch],
   );
+
   const hideCategory = useCallback(
     (ev: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
       dispatch({
         type: ACTION_SETTINGS_SET_CATEGORY_COLLAPSED,
         payload: {
-          id: (ev.target as HTMLButtonElement).name,
+          id: ev.currentTarget.name,
           collapsed: true,
         },
       });
@@ -59,11 +51,7 @@ export default function CategorySidebar({
       <div className={styles.sidebarHeader}>
         <h3>{budgetName}</h3>
       </div>
-      <Sidebar
-        onScroll={syncScroll}
-        innerRef={innerRef}
-        className={styles.categorySidebar}
-      >
+      <Sidebar innerRef={innerRef} className={styles.categorySidebar}>
         {mapCategories(
           categories,
           collapsedCategories,
