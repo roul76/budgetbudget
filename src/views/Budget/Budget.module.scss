@@ -7,16 +7,23 @@
   will-change: scroll-position;
   background-color: var(--background-color);
 }
+
 .scrollInner {
   display: flex;
   min-height: 100%;
   width: max-content;
 }
+
 .budgetSlider {
   background: var(--background-color);
   display: flex;
   min-height: 100%;
+
+  &:focus-within input:not(:focus):hover {
+    box-shadow: none;
+  }
 }
+
 .monthList {
   -webkit-app-region: no-drag;
   height: 1.5rem;
@@ -30,6 +37,7 @@
   border: 1px solid var(--border-color);
   border-bottom: none;
 }
+
 .monthListInner {
   position: absolute;
   left: 0;
@@ -38,6 +46,7 @@
   height: 1.5rem;
   will-change: transform;
 }
+
 .monthListEntry {
   display: inline-block;
   color: var(--main-color);
@@ -50,34 +59,43 @@
   line-height: 1.5rem;
   height: calc(1.5rem - 1px);
   transition: border-color 1s;
+
   &:last-child {
     border-right: none;
   }
 }
+
 button.monthListEntry {
   cursor: pointer;
+
   &:focus {
     outline: none;
   }
+
   &:global.focus-visible {
     z-index: 1;
     @include focusOutline();
   }
+
   &:active {
     background-color: rgba(var(--dim-colors), 0.2);
   }
 }
+
 .evenMonthListEntry {
   background-color: rgba(var(--dim-colors), 0.1);
 }
+
 .currentMonthListEntry {
   transition: none;
   border-bottom-color: rgba(var(--accent-colors), 1);
 }
+
 button.unloadedMonthListEntry {
   cursor: default;
   color: var(--secondary-color);
 }
+
 .monthListEntryYear {
   background-color: var(--background-color);
   z-index: 1;
@@ -85,6 +103,7 @@ button.unloadedMonthListEntry {
   left: 0;
   font-weight: 200;
 }
+
 .todayButton {
   -webkit-app-region: no-drag;
   display: inline-block;
@@ -101,15 +120,19 @@ button.unloadedMonthListEntry {
   line-height: 1.5rem;
   transition: border-color 1s;
 }
+
 button.todayButton {
   cursor: pointer;
+
   &:focus {
     outline: none;
   }
+
   &:global.focus-visible {
     z-index: 1;
     @include focusOutline();
   }
+
   &:active {
     background-color: rgba(var(--dim-colors), 0.2);
   }
