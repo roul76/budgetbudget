@@ -1,7 +1,6 @@
 @import '../../lib/mixins.scss';
 
 .month {
-  contain: layout style;
   min-height: calc(100vh - var(--header-height) - var(--scrollbar-y, 0));
   min-width: calc(100vw - var(--sidebar-width) - var(--scrollbar-x, 0));
   max-width: calc(100vw - var(--sidebar-width) - var(--scrollbar-x, 0));
@@ -36,6 +35,7 @@
   top: 0px;
   height: var(--month-header-height);
   background: var(--background-color);
+  isolation: isolate;
 }
 
 .headerBorder {
@@ -52,7 +52,7 @@
   width: 100%;
   list-style: none;
   margin: 0;
-  padding: 0 0 3.3rem;
+  padding: 0 0 4rem;
   opacity: 0;
   transition: opacity 200ms ease-in-out 200ms;
 
@@ -176,18 +176,82 @@
   position: absolute;
   left: 0.5rem;
   right: 0.5rem;
-  bottom: 2px;
+  bottom: 10px;
   color: var(--secondary-color);
 
   div {
     @include budgetRowEntry();
 
     span {
+      display: inline-block;
+      margin-top: 10px;
       color: var(--main-color);
       font-weight: bold;
       font-family: var(--font-mono);
     }
   }
+}
+
+.headerActionButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  margin-right: 0.2rem;
+  vertical-align: baseline;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  color: var(--secondary-color);
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--main-color);
+    border-color: var(--main-color);
+    background-color: rgba(var(--dim-colors), 0.15);
+  }
+
+  &[data-tooltip]:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.25rem 0.45rem;
+    border-radius: 3px;
+    border: 1px solid var(--border-color);
+    background-color: var(--background-color);
+    color: var(--main-color);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.75rem;
+    font-weight: normal;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 30;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  }
+
+  &:active {
+    background-color: rgba(var(--dim-colors), 0.25);
+  }
+
+  &:focus {
+    outline: none;
+  }
+
+  &:global.focus-visible {
+    @include focusOutline();
+  }
+}
+
+.resetBudgetButton:hover {
+  color: var(--negative-color);
+  border-color: var(--negative-color);
+  background-color: rgba(var(--dim-colors), 0.15);
 }
 
 .negativeBalance {
