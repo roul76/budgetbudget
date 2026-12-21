@@ -36,7 +36,6 @@ export default function Budget({
   numberFormatter,
 }: Props) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const sidebarRef = useRef<HTMLDivElement | null>(null);
   const onSliderScrollRef = useRef<((target: HTMLDivElement) => void) | null>(
     null,
   );
@@ -96,7 +95,6 @@ export default function Budget({
             <div ref={scrollContainerRef} className={styles.scrollWrapper}>
               <div className={styles.scrollInner}>
                 <CategorySidebar
-                  innerRef={sidebarRef}
                   budgetName={state.name}
                   dispatch={dispatch}
                   collapsedCategories={state.settings.collapsedCategories}
