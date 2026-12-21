@@ -27,18 +27,26 @@ function ListItem({
 type Props = {
   month: MonthData;
   data?: DetailedMonthData;
+  canCopyFromPrevMonth?: boolean;
+  onCopyFromPrevMonth?: () => void;
+  canResetBudgets?: boolean;
+  onResetBudgets?: () => void;
 } & Pick<CommonProps, 'numberFormatter'>;
 
 function Overview({
   month: { name, date },
   data,
   numberFormatter,
+  canCopyFromPrevMonth,
+  onCopyFromPrevMonth,
+  canResetBudgets,
+  onResetBudgets,
 }: Props) {
   const budgetClasses = data
     ? classNames(
-        data.toBudget !== 0 && styles.bigBudget,
-        data.toBudget < 0 && styles.negative,
-      )
+      data.toBudget !== 0 && styles.bigBudget,
+      data.toBudget < 0 && styles.negative,
+    )
     : '';
   const [visible, setVisible] = useState(false);
 
@@ -46,6 +54,8 @@ function Overview({
     const i = setTimeout(() => setVisible(Boolean(data)), 50);
     return () => clearTimeout(i);
   }, [data]);
+
+  const prevMonthName = format(subMonths(date, 1), 'MMM');
 
   return (
     <div>
@@ -61,7 +71,7 @@ function Overview({
             />
             <ListItem
               amount={numberFormatter.format(data.overspendPrevMonth)}
-              title={`Overspend in ${format(subMonths(date, 1), 'MMM')}`}
+              title={`Overspend in ${prevMonthName}`}
             />
             {data.uncategorized.amount !== 0 && (
               <ListItem
@@ -83,6 +93,32 @@ function Overview({
           </ul>
           <div className={classNames(styles.budgetTotals)}>
             <div>
+              {canCopyFromPrevMonth && onCopyFromPrevMonth && (
+                <button
+                  type="button"
+                  className={styles.headerActionButton}
+                  onClick={onCopyFromPrevMonth}
+                  data-tooltip={`Copy from ${prevMonthName}`}
+                  aria-label={`Copy budgets from ${prevMonthName}`}
+                >
+                  →
+                </button>
+              )}
+              {canResetBudgets && onResetBudgets && (
+                <button
+                  type="button"
+                  className={classNames(
+                    styles.headerActionButton,
+                    styles.resetBudgetButton,
+                  )}
+                  onClick={onResetBudgets}
+                  data-tooltip={`Reset ${name} to 0,00`}
+                  aria-label={`Reset all budgets in ${name}`}
+                >
+                  ×
+                </button>
+              )}
+              {' '}
               Budgeted
               <br />
               <span>{numberFormatter.format(data.total.budgeted)}</span>

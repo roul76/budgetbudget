@@ -1,14 +1,14 @@
-import { BrowserWindow, IpcMain, WebContents, App, shell, OpenExternalOptions } from 'electron';
+import {
+  BrowserWindow,
+  IpcMain,
+  WebContents,
+  App,
+  shell,
+  OpenExternalOptions,
+} from 'electron';
 import { join } from 'path';
 import { Settings } from '../src/shared/settings';
 import { View } from '../src/shared/types';
-
-// type WebContents = WCT & {
-//   initialView?: View;
-// };
-// type WebContents = Omit<BrowserWindow, 'webContents'> & {
-//   webContents: WebContents;
-// };
 
 export type WindowManager = ReturnType<typeof createWindowManager>;
 export default function createWindowManager(
@@ -19,8 +19,11 @@ export default function createWindowManager(
   const windows: { [key: string]: BrowserWindow } = {};
   const newWindows: BrowserWindow[] = [];
   let appIsQuitting = false;
-  app.once('before-quit', () => {
+  app.on('before-quit', () => {
     appIsQuitting = true;
+  });
+  app.on('browser-window-created', () => {
+    appIsQuitting = false;
   });
 
   function getFile(win: BrowserWindow | undefined): string | undefined {
@@ -48,8 +51,8 @@ export default function createWindowManager(
     }
     const newWinI = newWindows.findIndex((w) => w === win);
     if (newWinI !== -1) {
-      const [win] = newWindows.splice(newWinI, 1);
-      return win;
+      const [removed] = newWindows.splice(newWinI, 1);
+      return removed;
     }
 
     const file = getFile(win);
@@ -75,7 +78,9 @@ export default function createWindowManager(
 
   function broadcast(data: any) {
     newWindows.concat(Object.values(windows)).forEach((win: any) => {
-      win.send(data);
+      if (win && !win.isDestroyed()) {
+        win.send(data);
+      }
     });
   }
 
@@ -84,8 +89,11 @@ export default function createWindowManager(
       (initialView.type === 'budget' || initialView.type === 'settings') &&
       windows[initialView.file]
     ) {
-      windows[initialView.file].show();
-      return;
+      if (!windows[initialView.file].isDestroyed()) {
+        windows[initialView.file].show();
+        return;
+      }
+      delete windows[initialView.file];
     }
 
     const win = new BrowserWindow({
@@ -108,10 +116,14 @@ export default function createWindowManager(
     });
 
     win.on('focus', () => {
-      win.webContents.send('FOCUS');
+      if (!win.isDestroyed()) {
+        win.webContents.send('FOCUS');
+      }
     });
     win.on('blur', () => {
-      win.webContents.send('BLUR');
+      if (!win.isDestroyed()) {
+        win.webContents.send('BLUR');
+      }
     });
 
     const { SERVER_URL, NODE_ENV } = process.env;
@@ -129,9 +141,13 @@ export default function createWindowManager(
     broadcast('WINDOW_CREATED');
     registerWindow(win, initialView.file);
 
-    win.once('closed', (ev: any) => {
+    win.once('closed', () => {
       if (!appIsQuitting) {
-        unregisterWindow(win);
+        try {
+          unregisterWindow(win);
+        } catch {
+          /* Ignore if window was already unregistered */
+        }
       }
     });
   }
@@ -153,9 +169,12 @@ export default function createWindowManager(
     }
     win.setDocumentEdited(edited);
   });
-  ipcMain.handle('OPEN_EXTERNAL', (_, url: string, options: OpenExternalOptions) => {
-    shell.openExternal(url, options)
-  });
+  ipcMain.handle(
+    'OPEN_EXTERNAL',
+    (_, url: string, options: OpenExternalOptions) => {
+      shell.openExternal(url, options);
+    },
+  );
   ipcMain.handle('MENU_FILE_NEW', () => {
     createWindow({ type: 'new' });
   });

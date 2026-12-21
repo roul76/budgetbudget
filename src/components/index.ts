@@ -11,5 +11,6 @@ export { default as Row } from './Row';
 export { default as Button } from './Button';
 export { default as InfiniteSlider } from './InfiniteSlider';
 export { default as ScrollBarDimensionProvider } from './ScrollBarDimensionProvider';
+export { default as ConfirmDialog } from './ConfirmDialog';
 export * from './TabBar';
 export type ScrollTo = ScrollToT;

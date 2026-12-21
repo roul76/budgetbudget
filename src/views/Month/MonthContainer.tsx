@@ -1,9 +1,18 @@
-import React, { useRef, useEffect, useState, useMemo, memo } from 'react';
+import React, {
+  useRef,
+  useEffect,
+  useState,
+  useMemo,
+  useCallback,
+  memo,
+} from 'react';
 import {
   useIsVisible,
   useSetVisibleMonth,
   MonthContextProvider,
+  useMonths,
 } from '../../lib';
+import { ConfirmDialog } from '../../components';
 import Header from './Header';
 import Overview from './Overview';
 import Categories from './Categories';
@@ -20,9 +29,11 @@ function MonthContainer(props: Props) {
   const { date, month, numberFormatter, collapsedCategories } = props;
   const isVisible = useIsVisible();
   const setVisibleMonth = useSetVisibleMonth();
+  const months = useMonths();
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
   const [shouldRenderContent, setShouldRenderContent] = useState(false);
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
 
   /* Register section element with the IntersectionObserver */
   useEffect(() => {
@@ -55,10 +66,10 @@ function MonthContainer(props: Props) {
     };
   }, [visible]);
 
-  const { setBudgeted, toggleRollover } = useActions(props);
+  const { setBudgeted, setBudgetedBatch, toggleRollover } = useActions(props);
   const stableActions = useMemo(
-    () => ({ setBudgeted, toggleRollover }),
-    [setBudgeted, toggleRollover],
+    () => ({ setBudgeted, setBudgetedBatch, toggleRollover }),
+    [setBudgeted, setBudgetedBatch, toggleRollover],
   );
 
   /* Memoize month calculation so unaffected months do not recompute on unrelated renders */
@@ -67,19 +78,111 @@ function MonthContainer(props: Props) {
     [shouldRenderContent, month],
   );
 
+  /* Resolve previous month */
+  const prevMonth = useMemo(() => {
+    const idx = months.findIndex((m) => m.key === month.key);
+    return idx > 0 ? months[idx - 1] : undefined;
+  }, [months, month.key]);
+
+  /* Build lookup map of non-zero budgeted categories from previous month */
+  const prevBudgetsMap = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!data || !prevMonth) {
+      return map;
+    }
+    prevMonth.get().categories.forEach((cat) => {
+      if (!cat.group && cat.budgeted !== 0) {
+        map.set(cat.uuid, cat.budgeted);
+      }
+    });
+    return map;
+  }, [data, prevMonth]);
+
+  /* Check whether copyable budgets exist (previous month != 0 && current month == 0) */
+  const canCopyFromPrevMonth = useMemo(() => {
+    if (!data || prevBudgetsMap.size === 0) {
+      return false;
+    }
+    return data.categories.some(
+      (cat) => !cat.group && cat.budgeted === 0 && prevBudgetsMap.has(cat.uuid),
+    );
+  }, [data, prevBudgetsMap]);
+
+  /* Check whether any budgets != 0 are set in the current month */
+  const canResetBudgets = useMemo(() => {
+    if (!data) {
+      return false;
+    }
+    return data.categories.some((cat) => !cat.group && cat.budgeted !== 0);
+  }, [data]);
+
+  /* Copy handler for all categories (including collapsed ones) */
+  const handleCopyFromPrevMonth = useCallback(() => {
+    if (!data || prevBudgetsMap.size === 0) {
+      return;
+    }
+
+    const updates: { categoryId: string; amount: number }[] = [];
+    data.categories.forEach((cat) => {
+      if (!cat.group && cat.budgeted === 0) {
+        const prevAmount = prevBudgetsMap.get(cat.uuid);
+        if (prevAmount !== undefined && prevAmount !== 0) {
+          updates.push({ categoryId: cat.uuid, amount: prevAmount });
+        }
+      }
+    });
+
+    setBudgetedBatch(updates);
+  }, [data, prevBudgetsMap, setBudgetedBatch]);
+
+  /* Open reset confirmation modal */
+  const handleOpenResetDialog = useCallback(() => {
+    if (!data) {
+      return;
+    }
+    setIsResetDialogOpen(true);
+  }, [data]);
+
+  /* Execute reset across all categories (including collapsed ones) */
+  const handleConfirmResetBudgets = useCallback(() => {
+    setIsResetDialogOpen(false);
+    if (!data) {
+      return;
+    }
+
+    const updates: { categoryId: string; amount: number }[] = [];
+    data.categories.forEach((cat) => {
+      if (!cat.group && cat.budgeted !== 0) {
+        updates.push({ categoryId: cat.uuid, amount: 0 });
+      }
+    });
+
+    setBudgetedBatch(updates);
+  }, [data, setBudgetedBatch]);
+
+  const handleCancelResetBudgets = useCallback(() => {
+    setIsResetDialogOpen(false);
+  }, []);
+
+  const formattedMonthYear = format(date, 'MMMM yyyy');
+
   return (
     <MonthContextProvider value={month}>
       <div className={styles.month}>
         <section
           ref={ref}
           className={styles.monthInner}
-          aria-label={format(date, 'MMMM yyyy')}
+          aria-label={formattedMonthYear}
         >
           <Header>
             <Overview
               month={month}
               data={data}
               numberFormatter={numberFormatter}
+              canCopyFromPrevMonth={canCopyFromPrevMonth}
+              onCopyFromPrevMonth={handleCopyFromPrevMonth}
+              canResetBudgets={canResetBudgets}
+              onResetBudgets={handleOpenResetDialog}
             />
           </Header>
           {data ? (
@@ -97,6 +200,19 @@ function MonthContainer(props: Props) {
           ) : null}
         </section>
       </div>
+      <ConfirmDialog
+        isOpen={isResetDialogOpen}
+        title="Reset Budgets"
+        confirmLabel="Reset to 0"
+        cancelLabel="Cancel"
+        danger
+        onConfirm={handleConfirmResetBudgets}
+        onCancel={handleCancelResetBudgets}
+      >
+        Reset all budgets in <strong>{formattedMonthYear}</strong> to{' '}
+        <strong>0</strong>? This will clear all budgeted amounts for this month,
+        including collapsed categories.
+      </ConfirmDialog>
     </MonthContextProvider>
   );
 }
