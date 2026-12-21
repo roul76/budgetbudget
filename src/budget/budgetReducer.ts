@@ -45,9 +45,11 @@ export const ACTION_SETTINGS_SET_CATEGORY_COLLAPSED = Symbol(
   'ACTION_SETTINGS_SET_CATEGORY_COLLAPSED',
 );
 export const ACTION_SET_CATEGORY_VALUE = Symbol('ACTION_SET_CATEGORY_VALUE');
+export const ACTION_SET_CATEGORY_VALUES = Symbol('ACTION_SET_CATEGORY_VALUES');
 export const ACTION_SET_CATEGORY_ROLLOVER = Symbol(
   'ACTION_SET_CATEGORY_ROLLOVER',
 );
+
 
 type MonthCategory = {
   categoryId: string;
@@ -58,6 +60,13 @@ type SetCategoryValueAction = {
   type: typeof ACTION_SET_CATEGORY_VALUE;
   payload: MonthCategory & {
     amount: number;
+  };
+};
+type SetCategoryValuesAction = {
+  type: typeof ACTION_SET_CATEGORY_VALUES;
+  payload: {
+    monthKey: string;
+    values: { categoryId: string; amount: number }[];
   };
 };
 type SetCategoryRolloverAction = {
@@ -129,6 +138,7 @@ type InitAction = {
 export type Action =
   | InitAction
   | SetCategoryValueAction
+  | SetCategoryValuesAction
   | SetCategoryRolloverAction
   | SetNameAction
   | SetSettingsFractionDigits
@@ -228,6 +238,19 @@ function budgetReducer(state: BudgetState, action: Action): BudgetState {
         ...category,
         amount: action.payload.amount,
       }));
+    case ACTION_SET_CATEGORY_VALUES:
+      return action.payload.values.reduce(
+        (accState, { categoryId, amount }) =>
+          updateCategory(
+            accState,
+            { monthKey: action.payload.monthKey, categoryId },
+            (category) => ({
+              ...category,
+              amount,
+            }),
+          ),
+        state,
+      );
     case ACTION_SET_NAME:
       return {
         ...state,
