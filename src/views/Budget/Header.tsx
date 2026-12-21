@@ -16,6 +16,7 @@ import styles from './Budget.module.scss';
 type Props = {
   onClick: (key: string) => void;
   scrollRef: MutableRefObject<((target: HTMLDivElement) => void) | null>;
+  scrollContainerRef?: MutableRefObject<HTMLDivElement | null>;
 };
 
 function isHTMLElement(target: EventTarget): target is HTMLElement {
@@ -38,7 +39,11 @@ function findButton(
   return findButton(target.parentElement);
 }
 
-export default function BudgetHeader({ scrollRef, onClick }: Props) {
+export default function BudgetHeader({
+  scrollRef,
+  scrollContainerRef,
+  onClick,
+}: Props) {
   const months: { date: Date; key: string }[] = useMonths();
   const handleClick = useCallback(
     ({ target }: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
@@ -50,38 +55,70 @@ export default function BudgetHeader({ scrollRef, onClick }: Props) {
     [onClick],
   );
   const headerRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
-    scrollRef.current = (target) => {
-      window.requestAnimationFrame(() => {
-        if (headerRef.current === null) {
-          return;
-        }
-        const outer = headerRef.current;
-        const inner: HTMLDivElement = headerRef.current.children[0] as any;
-        const scrollViewWidth = target.getBoundingClientRect().width;
-        const scrollItemWidth = target.children[0].getBoundingClientRect()
-          .width;
-        const visibleItems = scrollViewWidth / scrollItemWidth;
-        const scrolled =
-          target.scrollLeft / target.children[0].getBoundingClientRect().width;
-        const outerWidth = outer.getBoundingClientRect().width;
+    const updatePosition = (target: HTMLDivElement) => {
+      if (headerRef.current === null) {
+        return;
+      }
+      const outer = headerRef.current;
+      const inner = headerRef.current.children[0] as HTMLDivElement;
+      const innerFlex = target.children[0] as HTMLElement | undefined;
+      const sidebar = innerFlex?.children[0] as HTMLElement | undefined;
+      const monthsWrap = innerFlex?.children[1] as HTMLElement | undefined;
+      const firstChild = monthsWrap?.children[0] as HTMLElement | undefined;
 
-        const firstMonth: HTMLSpanElement = inner.children[1] as any;
-        const oneYearLater: HTMLSpanElement = inner.children[14] as any;
-        const oneYearWidth = oneYearLater.offsetLeft - firstMonth.offsetLeft;
-        const oneMonthWidth = oneYearWidth / 12;
+      if (!firstChild || !inner || inner.children.length < 15) {
+        return;
+      }
 
-        /* keep visible months in center unless were at the start */
-        inner.style.left = `-${Math.max(
-          oneMonthWidth * scrolled -
-            outerWidth / 2 +
-            oneMonthWidth +
-            (oneMonthWidth / 2) * (visibleItems - 1),
-          0,
-        )}px`;
-      });
+      /* Avoid layout thrashing by using offset metrics instead of getBoundingClientRect() */
+      const sidebarWidth = sidebar?.offsetWidth || 0;
+      const scrollViewWidth = Math.max(target.clientWidth - sidebarWidth, 0);
+      const scrollItemWidth = firstChild.offsetWidth;
+      if (!scrollItemWidth) {
+        return;
+      }
+
+      const visibleItems = scrollViewWidth / scrollItemWidth;
+      const scrolled = target.scrollLeft / scrollItemWidth;
+      const outerWidth = outer.clientWidth;
+
+      const firstMonth = inner.children[1] as HTMLSpanElement;
+      const oneYearLater = inner.children[14] as HTMLSpanElement;
+      const oneYearWidth = oneYearLater.offsetLeft - firstMonth.offsetLeft;
+      const oneMonthWidth = oneYearWidth / 12;
+
+      const offsetX = Math.max(
+        oneMonthWidth * scrolled -
+          outerWidth / 2 +
+          oneMonthWidth +
+          (oneMonthWidth / 2) * (visibleItems - 1),
+        0,
+      );
+
+      /* GPU-accelerated translation instead of layout-triggering 'left' property */
+      inner.style.transform = `translate3d(-${offsetX}px, 0, 0)`;
     };
-  }, [scrollRef]);
+
+    scrollRef.current = updatePosition;
+
+    /* Recalculate header offset smoothly on window resize */
+    const container = scrollContainerRef?.current;
+    if (!container) {
+      return;
+    }
+
+    const resizeObserver = new ResizeObserver(() => {
+      updatePosition(container);
+    });
+    resizeObserver.observe(container);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, [scrollRef, scrollContainerRef]);
+
   const moreMonths = useMemo(() => {
     if (!months.length) {
       return [];
@@ -100,6 +137,7 @@ export default function BudgetHeader({ scrollRef, onClick }: Props) {
         }),
     );
   }, [months]);
+
   const visibleMonths = useVisibleMonths();
   const visibleMonthKeys = useMemo(() => visibleMonths.map(formatDateKey), [
     visibleMonths,

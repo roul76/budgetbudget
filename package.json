@@ -39,8 +39,7 @@
     "directories": {
       "buildResources": "assets"
     },
-    "generateUpdatesFilesForAllChannels": true,
-    "afterSign": "electron-builder-notarize"
+    "generateUpdatesFilesForAllChannels": true
   },
   "release": {
     "branches": [
@@ -123,15 +122,15 @@
     "concurrently": "6.0.2",
     "cypress": "7.2.0",
     "cypress-wait-until": "1.7.1",
-    "electron": "12.0.5",
+    "electron": "^12.0.5",
     "electron-builder": "22.13.1",
     "electron-builder-notarize": "1.2.0",
     "faker": "5.5.3",
     "get-port-cli": "1.1.0",
     "istextorbinary": "6.0.0",
     "memfs": "3.2.2",
-    "node-sass": "5.0.0",
     "react-scripts": "4.0.3",
+    "sass": "^1.69.5",
     "semantic-release": "17.4.2",
     "serve": "11.3.2",
     "ts-loader": "8.3.0",

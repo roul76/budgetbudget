@@ -1,12 +1,59 @@
 @import '../../lib/mixins.scss';
 
+.sidebarWrap {
+  position: sticky;
+  left: 0;
+  z-index: 30;
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  max-width: var(--sidebar-width);
+  align-self: stretch;
+  background-color: var(--background-color);
+  border-right: 1px solid var(--element-border-color);
+  flex-shrink: 0;
+}
+
+.categorySidebar {
+  border-right: none;
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  background-color: var(--background-color);
+  padding-bottom: calc(
+    300px - var(--month-header-height) + var(--scrollbar-y, 0)
+  );
+}
+
+.sidebarHeader {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: var(--background-color);
+  height: var(--month-header-height);
+  padding: 0.5rem 1rem;
+  h3 {
+    max-width: calc(var(--sidebar-width) - 2rem);
+    text-overflow: ellipsis;
+    overflow: hidden;
+    margin: 0;
+  }
+}
+
 .showHide {
   opacity: 0;
   appearance: none;
   background: transparent;
   border: none;
   color: var(--secondary-color);
-  padding: 0 0.1rem 0.1rem;
+  padding: 0 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  height: auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  flex-shrink: 0;
+  cursor: pointer;
   border-radius: 2px;
   &:focus {
     outline: none;
@@ -18,47 +65,27 @@
 }
 
 .row {
+  position: relative;
   padding-left: calc(1rem + var(--indent) * 1rem);
   padding-right: 1rem;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--background-color);
+    z-index: -1;
+  }
   &:hover {
     .showHide {
       opacity: 1;
     }
   }
 }
+
 .title {
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-}
-
-.sidebarWrap {
-  border-right: 1px solid var(--element-border-color);
-}
-
-.categorySidebar {
-  border-right: none;
-  height: calc(100% - var(--month-header-height));
-  padding-bottom: calc(
-    300px - var(--month-header-height) + var(--scrollbar-y, 0)
-  );
-  transition: height, padding 200ms ease-out;
-  overflow-y: scroll;
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-.sidebarHeader {
-  height: var(--month-header-height);
-  transition: height 200ms ease-out;
-  padding: 0.5rem 1rem;
-  h3 {
-    max-width: calc(var(--sidebar-width) - 2rem);
-    text-overflow: ellipsis;
-    overflow: hidden;
-    margin: 0;
-  }
 }
 
 .icon {

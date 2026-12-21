@@ -12,14 +12,20 @@
     <style>
       html {
         font-size: 0.85em;
+        background-color: rgb(236, 236, 236);
+        background-color: var(--background-color, rgb(236, 236, 236));
       }
-      html.env-test {
-        background: var(--background-color);
+      @media (prefers-color-scheme: dark) {
+        html {
+          background-color: rgb(36, 36, 36);
+          background-color: var(--background-color, rgb(36, 36, 36));
+        }
       }
       body {
         margin: 0;
         padding: 0;
         font-family: 'Roboto';
+        background-color: var(--background-color);
       }
       hr {
         border: none;
