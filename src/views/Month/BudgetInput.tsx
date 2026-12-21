@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef, memo } from 'react';
 import {
   NumberFormatter,
   useAmountInputProps,
@@ -47,7 +47,7 @@ function handleEnterReturn(ev: React.KeyboardEvent<HTMLInputElement>) {
   }
 }
 
-export default function BudgetInput({
+function BudgetInput({
   onChange,
   value,
   numberFormatter,
@@ -56,26 +56,34 @@ export default function BudgetInput({
   const currentMonth = useMonth();
   const months = useMonths();
 
+  /* Keep latest months array in a ref so parse callback remains stable across renders */
+  const monthsRef = useRef(months);
+  monthsRef.current = months;
+
+  const parse = useCallback(
+    (val: string) =>
+      parseBudgetInput(val, {
+        numberFormatter,
+        currentMonth,
+        months: monthsRef.current,
+        categoryId,
+      }),
+    [numberFormatter, currentMonth, categoryId],
+  );
+
+  const handleChange = useCallback(
+    (amount: number) => onChange({ amount, id: categoryId }),
+    [categoryId, onChange],
+  );
+
   return (
     <input
       {...useAmountInputProps({
         numberFormatter,
         value,
         onKeyDown: handleEnterReturn,
-        parse: useCallback(
-          (val: string) =>
-            parseBudgetInput(val, {
-              numberFormatter,
-              currentMonth,
-              months,
-              categoryId,
-            }),
-          [numberFormatter, currentMonth, months, categoryId],
-        ),
-        onChange: useCallback(
-          (amount: number) => onChange({ amount, id: categoryId }),
-          [categoryId, onChange],
-        ),
+        parse,
+        onChange: handleChange,
       })}
       onFocus={select}
       className={styles.budgetInput}
@@ -83,3 +91,5 @@ export default function BudgetInput({
     />
   );
 }
+
+export default memo(BudgetInput);

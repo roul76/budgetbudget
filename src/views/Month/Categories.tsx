@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, memo } from 'react';
 import classNames from 'classnames';
 import { remote } from 'electron';
 import { BudgetCategoryRow, BudgetCategoryGroup } from '../../budget';
@@ -20,7 +20,8 @@ type BudgetRowProps = BudgetCategoryRow & {
   groupClosed: boolean;
   odd: boolean;
 };
-function BudgetRow({
+
+const BudgetRow = memo(function BudgetRow({
   numberFormatter,
   groupClosed,
   name,
@@ -36,7 +37,7 @@ function BudgetRow({
   const { format } = numberFormatter;
 
   const showContextMenu = useCallback(
-    (ev) => {
+    (ev: React.MouseEvent) => {
       ev.preventDefault();
       const menu = new remote.Menu();
       menu.append(
@@ -98,9 +99,9 @@ function BudgetRow({
       </span>
     </Row>
   );
-}
+});
 
-export default function Categories({
+function Categories({
   budgetCategories = [],
   numberFormatter,
   actions,
@@ -168,3 +169,5 @@ export default function Categories({
     </div>
   );
 }
+
+export default memo(Categories);
