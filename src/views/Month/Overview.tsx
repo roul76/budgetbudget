@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, memo } from 'react';
 import cx from 'classnames';
 import classNames from 'classnames';
 import format from 'date-fns/format';
@@ -28,7 +28,8 @@ type Props = {
   month: MonthData;
   data?: DetailedMonthData;
 } & Pick<CommonProps, 'numberFormatter'>;
-export default function Overview({
+
+function Overview({
   month: { name, date },
   data,
   numberFormatter,
@@ -40,6 +41,7 @@ export default function Overview({
       )
     : '';
   const [visible, setVisible] = useState(false);
+
   useEffect(() => {
     const i = setTimeout(() => setVisible(Boolean(data)), 50);
     return () => clearTimeout(i);
@@ -101,3 +103,5 @@ export default function Overview({
     </div>
   );
 }
+
+export default memo(Overview);
