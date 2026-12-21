@@ -7,7 +7,7 @@ import { mapCategories } from '../../lib';
 
 type Props = {
   categories: Category[];
-  innerRef: MutableRefObject<HTMLDivElement | null>;
+  innerRef?: MutableRefObject<HTMLDivElement | null>;
   budgetName: string;
   collapsedCategories?: string[];
   dispatch: Dispatch<Action>;

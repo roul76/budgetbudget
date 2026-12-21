@@ -322,6 +322,16 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
   ipcMain.handle(
     'MM_EXPORT_TRANSACTIONS',
     (_, accountNumbers: string[], startDate: string) => {
+      /* Evict stale cache entries if selected accounts or startDate changed in settings */
+      const activeKeys = new Set(
+        accountNumbers.map((num) => `${num}|${startDate}`),
+      );
+      Array.from(accountTransactionCache.keys()).forEach((existingKey) => {
+        if (!activeKeys.has(existingKey)) {
+          accountTransactionCache.delete(existingKey);
+        }
+      });
+
       const cacheKey = `${accountNumbers.join(',')}|${startDate}`;
       let pending = inFlightTransactions.get(cacheKey);
       if (!pending) {
