@@ -55,8 +55,6 @@ function MonthContainer(props: Props) {
     };
   }, [visible]);
 
-  const actions = useActions(props);
-
   const { setBudgeted, toggleRollover } = useActions(props);
   const stableActions = useMemo(
     () => ({ setBudgeted, toggleRollover }),
