@@ -34,6 +34,9 @@ function MonthContainer(props: Props) {
   const [visible, setVisible] = useState(false);
   const [shouldRenderContent, setShouldRenderContent] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+  const [copiedCategoryIds, setCopiedCategoryIds] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   /* Register section element with the IntersectionObserver */
   useEffect(() => {
@@ -67,15 +70,44 @@ function MonthContainer(props: Props) {
   }, [visible]);
 
   const { setBudgeted, setBudgetedBatch, toggleRollover } = useActions(props);
-  const stableActions = useMemo(
-    () => ({ setBudgeted, setBudgetedBatch, toggleRollover }),
-    [setBudgeted, setBudgetedBatch, toggleRollover],
-  );
 
   /* Memoize month calculation so unaffected months do not recompute on unrelated renders */
   const data = useMemo(
     () => (shouldRenderContent ? month.get() : undefined),
     [shouldRenderContent, month],
+  );
+
+  /* Clear copied indicator only when a category budget is actually changed */
+  const handleSetBudgeted = useCallback(
+    ({ amount, id }: { amount: number; id: string }) => {
+      const currentCategory = data?.categories.find(
+        (cat) => !cat.group && cat.uuid === id,
+      );
+      setBudgeted({ amount, id });
+
+      if (currentCategory && currentCategory.budgeted === amount) {
+        return;
+      }
+
+      setCopiedCategoryIds((prev) => {
+        if (!prev.has(id)) {
+          return prev;
+        }
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    },
+    [data, setBudgeted],
+  );
+
+  const stableActions = useMemo(
+    () => ({
+      setBudgeted: handleSetBudgeted,
+      setBudgetedBatch,
+      toggleRollover,
+    }),
+    [handleSetBudgeted, setBudgetedBatch, toggleRollover],
   );
 
   /* Resolve previous month */
@@ -87,7 +119,7 @@ function MonthContainer(props: Props) {
   /* Build lookup map of non-zero budgeted categories from previous month */
   const prevBudgetsMap = useMemo(() => {
     const map = new Map<string, number>();
-    if (!data || !prevMonth) {
+    if (!prevMonth) {
       return map;
     }
     prevMonth.get().categories.forEach((cat) => {
@@ -96,7 +128,7 @@ function MonthContainer(props: Props) {
       }
     });
     return map;
-  }, [data, prevMonth]);
+  }, [prevMonth]);
 
   /* Check whether copyable budgets exist (previous month != 0 && current month == 0) */
   const canCopyFromPrevMonth = useMemo(() => {
@@ -132,7 +164,14 @@ function MonthContainer(props: Props) {
       }
     });
 
-    setBudgetedBatch(updates);
+    if (updates.length > 0) {
+      setBudgetedBatch(updates);
+      setCopiedCategoryIds((prev) => {
+        const next = new Set(prev);
+        updates.forEach(({ categoryId }) => next.add(categoryId));
+        return next;
+      });
+    }
   }, [data, prevBudgetsMap, setBudgetedBatch]);
 
   /* Open reset confirmation modal */
@@ -158,6 +197,7 @@ function MonthContainer(props: Props) {
     });
 
     setBudgetedBatch(updates);
+    setCopiedCategoryIds(new Set());
   }, [data, setBudgetedBatch]);
 
   const handleCancelResetBudgets = useCallback(() => {
@@ -195,6 +235,7 @@ function MonthContainer(props: Props) {
               categories={props.categories}
               numberFormatter={numberFormatter}
               budgetCategories={data.categories}
+              copiedCategoryIds={copiedCategoryIds}
               actions={stableActions}
             />
           ) : null}

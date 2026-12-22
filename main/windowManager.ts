@@ -97,9 +97,10 @@ export default function createWindowManager(
     }
 
     const win = new BrowserWindow({
-      width: 800,
-      height: 600,
-      minWidth: 500,
+      width: 1000,
+      height: 650,
+      /* Ensure sufficient horizontal space so header action buttons never overlap column titles */
+      minWidth: 920,
       minHeight: 300,
       titleBarStyle: 'hiddenInset',
       /* Opaque background prevents expensive window-wide vibrancy compositing on Intel GPUs */
