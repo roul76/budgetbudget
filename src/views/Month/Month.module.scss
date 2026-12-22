@@ -11,7 +11,7 @@
     max-width: calc((100vw - var(--sidebar-width) - var(--scrollbar-x, 0)) / 2);
   }
 
-  @media (min-width: 1100px) {
+  @media (min-width: 1220px) {
     min-width: calc((100vw - var(--sidebar-width) - var(--scrollbar-x, 0)) / 3);
     max-width: calc((100vw - var(--sidebar-width) - var(--scrollbar-x, 0)) / 3);
   }
@@ -172,6 +172,24 @@
   }
 }
 
+.copiedCell {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0 7px 7px 0;
+    border-color: transparent #0a84ff transparent transparent;
+    pointer-events: none;
+    z-index: 5;
+  }
+}
+
 .budgetTotals {
   position: absolute;
   left: 0.5rem;
@@ -181,6 +199,7 @@
 
   div {
     @include budgetRowEntry();
+    white-space: nowrap;
 
     span {
       display: inline-block;

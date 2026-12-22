@@ -11,6 +11,7 @@ import BudgetInput from './BudgetInput';
 
 type CategoriesProps = Omit<Props, 'budget'> & {
   budgetCategories?: (BudgetCategoryRow | BudgetCategoryGroup)[];
+  copiedCategoryIds?: Set<string>;
   actions: ActionCreators;
 };
 
@@ -19,6 +20,7 @@ type BudgetRowProps = BudgetCategoryRow & {
   numberFormatter: NumberFormatter;
   groupClosed: boolean;
   odd: boolean;
+  isCopied?: boolean;
 };
 
 const BudgetRow = memo(function BudgetRow({
@@ -33,6 +35,7 @@ const BudgetRow = memo(function BudgetRow({
   balance,
   actions: { setBudgeted, toggleRollover },
   indentation,
+  isCopied,
 }: BudgetRowProps) {
   const { format } = numberFormatter;
 
@@ -70,7 +73,10 @@ const BudgetRow = memo(function BudgetRow({
       <span
         role="gridcell"
         aria-label="budgeted"
-        className={classNames(budgeted === 0 && styles.zero)}
+        className={classNames(
+          budgeted === 0 && styles.zero,
+          isCopied && styles.copiedCell,
+        )}
       >
         <BudgetInput
           onChange={setBudgeted}
@@ -103,6 +109,7 @@ const BudgetRow = memo(function BudgetRow({
 
 function Categories({
   budgetCategories = [],
+  copiedCategoryIds,
   numberFormatter,
   actions,
   collapsedCategories = [],
@@ -161,6 +168,7 @@ function Categories({
               actions={actions}
               odd={!(i % 2)}
               groupClosed={groupClosed}
+              isCopied={copiedCategoryIds?.has(entry.uuid)}
               numberFormatter={numberFormatter}
             />
           );
