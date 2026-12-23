@@ -6,6 +6,7 @@ import {
 } from '../src/shared/createMenu';
 import { Settings } from '../src/shared/settings';
 import { View } from '../src/shared/types';
+import { openAboutWindow } from './aboutWindow';
 
 export function createDefaultMenu(
   createWindow: (initialView: View) => void,
@@ -30,6 +31,7 @@ export function createDefaultMenu(
             ],
             {
               welcome: () => createWindow({ type: 'welcome' }),
+              openAbout: openAboutWindow,
             },
           ),
         ),

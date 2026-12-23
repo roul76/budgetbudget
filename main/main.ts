@@ -13,6 +13,7 @@ import registerSave from './registerSave';
 import moneymoneyHandlers from './moneymoney/handlers';
 import getSettings from '../src/shared/settings';
 import { autoUpdater } from 'electron-updater';
+import { openAboutWindow } from './aboutWindow';
 
 /* Prevent SharedImage and CALayer OpenGL compositor errors in Electron 12 on Intel Macs */
 app.commandLine.appendSwitch('disable-mac-overlays');
@@ -41,6 +42,9 @@ export default function main() {
   moneymoneyHandlers(ipcMain);
 
   ipcMain.handle('MENU_FILE_OPEN', openFile);
+  ipcMain.handle('MENU_APP_ABOUT', () => {
+    openAboutWindow();
+  });
   nativeTheme.on('updated', () => {
     windowManager.broadcast('UPDATE_SCHEME');
   });

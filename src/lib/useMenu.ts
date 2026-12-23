@@ -87,6 +87,7 @@ export default function useMenu(
           openSettings,
           refresh,
           welcome: () => ipcRenderer.invoke('MENU_FILE_WELCOME'),
+          openAbout: () => ipcRenderer.invoke('MENU_APP_ABOUT'),
         },
         recentFiles,
       ),

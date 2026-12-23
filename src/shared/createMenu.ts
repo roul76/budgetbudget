@@ -7,6 +7,7 @@ export type CreateMenuCallbacks = {
   refresh?: () => void;
   welcome: () => void;
   openSettings?: () => void;
+  openAbout?: () => void;
 };
 
 function isMenuConfig(
@@ -18,10 +19,10 @@ function isMenuConfig(
 export function createMenu(
   appName: string,
   entries: MenuConfig[] = [],
-  { openSettings, welcome }: CreateMenuCallbacks,
+  { openSettings, welcome, openAbout }: CreateMenuCallbacks,
 ): MenuConfig[] {
   const submenu: (MenuConfig | false | undefined)[] = [
-    { role: 'about' },
+    openAbout ? { label: `About ${appName}`, click: openAbout } : { role: 'about' },
     { label: 'Open Welcome', click: welcome },
     { type: 'separator' },
     openSettings && {
