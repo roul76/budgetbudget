@@ -244,14 +244,14 @@ function MonthContainer(props: Props) {
       <ConfirmDialog
         isOpen={isResetDialogOpen}
         title="Reset Budgets"
-        confirmLabel="Reset to 0"
+        confirmLabel="Reset to 0,00"
         cancelLabel="Cancel"
         danger
         onConfirm={handleConfirmResetBudgets}
         onCancel={handleCancelResetBudgets}
       >
         Reset all budgets in <strong>{formattedMonthYear}</strong> to{' '}
-        <strong>0</strong>? This will clear all budgeted amounts for this month,
+        <strong>0,00</strong>?<br />This will clear all budgeted amounts for this month,
         including collapsed categories.
       </ConfirmDialog>
     </MonthContextProvider>
