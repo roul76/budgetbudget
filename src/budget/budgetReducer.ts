@@ -393,7 +393,10 @@ export function useBudgetReducer(
         settingsHook(newState.settings);
       }
 
-      if (action.type === ACTION_INIT) {
+      if (
+        action.type === ACTION_INIT ||
+        action.type === ACTION_SETTINGS_SET_CATEGORY_COLLAPSED
+      ) {
         return newState;
       }
 

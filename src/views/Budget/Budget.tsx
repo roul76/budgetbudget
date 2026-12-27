@@ -33,6 +33,7 @@ type Props = {
   moneyMoney: MoneyMoneyRes;
   numberFormatter: NumberFormatter;
   openSettings: () => void;
+  isModified?: boolean;
 };
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -54,6 +55,7 @@ function Budget({
   moneyMoney,
   numberFormatter,
   openSettings,
+  isModified = false,
 }: Props) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const onSliderScrollRef = useRef<((target: HTMLDivElement) => void) | null>(
@@ -299,6 +301,7 @@ function Budget({
               <div className={styles.scrollInner}>
                 <CategorySidebar
                   budgetName={state.name}
+                  isModified={isModified}
                   dispatch={dispatch}
                   collapsedCategories={state.settings.collapsedCategories}
                   categories={safeCategories}
