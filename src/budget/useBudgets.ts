@@ -15,7 +15,16 @@ export default function useBudgets(
   defaultCategories: Category[] = [],
   {
     budgets,
-    settings: { incomeCategories, fractionDigits, startBalance, startDate, ignorePendingTransactions },
+    settings: {
+      incomeCategories,
+      fractionDigits,
+      startBalance,
+      startDate,
+      ignorePendingTransactions,
+      defaultOverspendRollover = false,
+      monthStartDay = 1,
+      hiddenCategories = [],
+    },
   }: BudgetState,
 ): [MonthData[], (add: number) => void] {
   const monthDataCacheRef = useRef(createMonthDataCache());
@@ -23,9 +32,19 @@ export default function useBudgets(
     () => defaultCategories.map(({ uuid }) => uuid),
     [defaultCategories],
   );
+  const hiddenCategorySet = useMemo(
+    () => new Set(hiddenCategories),
+    [hiddenCategories],
+  );
   const balances = useMemo(
-    () => calculateBalances(transactions, defaultCategoryIds, ignorePendingTransactions),
-    [transactions, defaultCategoryIds, ignorePendingTransactions],
+    () =>
+      calculateBalances(
+        transactions,
+        defaultCategoryIds,
+        ignorePendingTransactions,
+        monthStartDay,
+      ),
+    [transactions, defaultCategoryIds, ignorePendingTransactions, monthStartDay],
   );
   const getInitial = useMemo(() => {
     const initial: InterMonthData = {
@@ -83,6 +102,8 @@ export default function useBudgets(
           categories,
           incomeCategories,
           round,
+          defaultOverspendRollover,
+          hiddenCategorySet,
         );
 
         return prev;
@@ -96,6 +117,8 @@ export default function useBudgets(
     categories,
     incomeCategories,
     round,
+    defaultOverspendRollover,
+    hiddenCategorySet,
   ]);
 
   return [

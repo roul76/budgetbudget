@@ -1,6 +1,12 @@
-import React, { useState, Dispatch } from 'react';
+import React, { useState, Dispatch, Suspense } from 'react';
 import { Action, BudgetState } from '../../budget';
-import { Content, Button, Header, HeaderSpacer } from '../../components';
+import {
+  Content,
+  Button,
+  Header,
+  HeaderSpacer,
+  Loading,
+} from '../../components';
 import General from '../Settings/General';
 import Categories from '../Settings/Categories';
 import useMenu from '../../lib/useMenu';
@@ -54,17 +60,23 @@ export default function NewBudget({
         </Header>
       }
     >
-      {page === 'general' && (
-        <General
-          moneyMoney={moneyMoney}
-          state={state}
-          dispatch={dispatch}
-          numberFormatter={numberFormatter}
-        />
-      )}
-      {page === 'categories' && (
-        <Categories moneyMoney={moneyMoney} state={state} dispatch={dispatch} />
-      )}
+      <Suspense fallback={<Loading center />}>
+        {page === 'general' && (
+          <General
+            moneyMoney={moneyMoney}
+            state={state}
+            dispatch={dispatch}
+            numberFormatter={numberFormatter}
+          />
+        )}
+        {page === 'categories' && (
+          <Categories
+            moneyMoney={moneyMoney}
+            state={state}
+            dispatch={dispatch}
+          />
+        )}
+      </Suspense>
     </Content>
   );
 }

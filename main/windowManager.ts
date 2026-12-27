@@ -188,8 +188,9 @@ export default function createWindowManager(
 
   return {
     init() {
+      const { reopenLastBudgets } = settings.getAppSettings();
       const previouslyOpen = settings.getOpenBudgets();
-      if (previouslyOpen.length) {
+      if (reopenLastBudgets && previouslyOpen.length) {
         previouslyOpen.forEach((r) =>
           createWindow({ type: 'budget', file: r }),
         );

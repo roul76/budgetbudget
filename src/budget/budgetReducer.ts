@@ -44,11 +44,17 @@ export const ACTION_SETTINGS_SET_INCOME_AVAILABLE_IN = Symbol(
 export const ACTION_SETTINGS_SET_CATEGORY_COLLAPSED = Symbol(
   'ACTION_SETTINGS_SET_CATEGORY_COLLAPSED',
 );
+export const ACTION_SETTINGS_SET_DEFAULT_OVERSPEND_ROLLOVER = Symbol(
+  'ACTION_SETTINGS_SET_DEFAULT_OVERSPEND_ROLLOVER',
+);
+export const ACTION_SETTINGS_SET_MONTH_START_DAY = Symbol(
+  'ACTION_SETTINGS_SET_MONTH_START_DAY',
+);
+export const ACTION_SETTINGS_SET_HIDDEN_CATEGORIES = Symbol(
+  'ACTION_SETTINGS_SET_HIDDEN_CATEGORIES',
+);
 export const ACTION_SET_CATEGORY_VALUE = Symbol('ACTION_SET_CATEGORY_VALUE');
 export const ACTION_SET_CATEGORY_VALUES = Symbol('ACTION_SET_CATEGORY_VALUES');
-export const ACTION_SET_CATEGORY_ROLLOVER = Symbol(
-  'ACTION_SET_CATEGORY_ROLLOVER',
-);
 
 
 type MonthCategory = {
@@ -67,12 +73,6 @@ type SetCategoryValuesAction = {
   payload: {
     monthKey: string;
     values: { categoryId: string; amount: number }[];
-  };
-};
-type SetCategoryRolloverAction = {
-  type: typeof ACTION_SET_CATEGORY_ROLLOVER;
-  payload: MonthCategory & {
-    rollover: boolean;
   };
 };
 type SetNameAction = {
@@ -131,6 +131,18 @@ type SetSettingsCategoryCollapsedAction = {
     collapsed: boolean;
   };
 };
+type SetSettingsDefaultOverspendRolloverAction = {
+  type: typeof ACTION_SETTINGS_SET_DEFAULT_OVERSPEND_ROLLOVER;
+  payload: boolean;
+};
+type SetSettingsMonthStartDayAction = {
+  type: typeof ACTION_SETTINGS_SET_MONTH_START_DAY;
+  payload: number;
+};
+type SetSettingsHiddenCategoriesAction = {
+  type: typeof ACTION_SETTINGS_SET_HIDDEN_CATEGORIES;
+  payload: string[];
+};
 type InitAction = {
   type: typeof ACTION_INIT;
   payload: BudgetState;
@@ -139,7 +151,6 @@ export type Action =
   | InitAction
   | SetCategoryValueAction
   | SetCategoryValuesAction
-  | SetCategoryRolloverAction
   | SetNameAction
   | SetSettingsFractionDigits
   | SetSettingsIgnorePendingTransactions
@@ -150,6 +161,9 @@ export type Action =
   | UpdateSettingsIncomeCategory
   | SetSettingsIncomeAvailableIn
   | SetSettingsCategoryCollapsedAction
+  | SetSettingsDefaultOverspendRolloverAction
+  | SetSettingsMonthStartDayAction
+  | SetSettingsHiddenCategoriesAction
   | RemoveSettingsIncomeCategory
   | AddSettingsIncomeCategory;
 
@@ -228,11 +242,6 @@ function budgetReducer(state: BudgetState, action: Action): BudgetState {
   }
 
   switch (action.type) {
-    case ACTION_SET_CATEGORY_ROLLOVER:
-      return updateCategory(state, action.payload, (category) => ({
-        ...category,
-        rollover: action.payload.rollover,
-      }));
     case ACTION_SET_CATEGORY_VALUE:
       return updateCategory(state, action.payload, (category) => ({
         ...category,
@@ -345,6 +354,30 @@ function budgetReducer(state: BudgetState, action: Action): BudgetState {
             .concat(action.payload.collapsed ? [action.payload.id] : []),
         },
       };
+    case ACTION_SETTINGS_SET_DEFAULT_OVERSPEND_ROLLOVER:
+      return {
+        ...state,
+        settings: {
+          ...state.settings,
+          defaultOverspendRollover: action.payload,
+        },
+      };
+    case ACTION_SETTINGS_SET_MONTH_START_DAY:
+      return {
+        ...state,
+        settings: {
+          ...state.settings,
+          monthStartDay: Math.max(1, Math.min(28, Math.round(action.payload))),
+        },
+      };
+    case ACTION_SETTINGS_SET_HIDDEN_CATEGORIES:
+      return {
+        ...state,
+        settings: {
+          ...state.settings,
+          hiddenCategories: action.payload,
+        },
+      };
   }
 }
 
@@ -358,6 +391,10 @@ export function useBudgetReducer(
 
       if (newState.settings !== state.settings) {
         settingsHook(newState.settings);
+      }
+
+      if (action.type === ACTION_INIT) {
+        return newState;
       }
 
       return newState !== state ? markDirty(newState) : newState;

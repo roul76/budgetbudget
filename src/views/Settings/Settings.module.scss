@@ -1,18 +1,66 @@
 @import '../../lib/mixins';
 
-.setting {
-  margin: 1rem 0;
+.settingsLayout {
   display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--background-color);
+}
+
+.tabBarWrapper {
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0 2rem;
+}
+
+.scrollBody {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 0.5rem 2rem 1.5rem;
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border-color);
+    margin: 1.1rem 0;
+  }
+}
+
+.footerBar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--header-background-color);
+  border-top: 1px solid var(--element-border-color);
+
+  button {
+    margin-right: 0;
+    min-width: 5.5rem;
+    padding: 0.3rem 1rem;
+    border-radius: 5px;
+    font-size: 0.9rem;
+  }
+}
+
+.setting {
+  margin: 0.9rem 0;
+  display: flex;
+  align-items: baseline;
   line-height: 1.5em;
 }
 .input {
   background: var(--input-background);
   color: var(--main-color);
-  border: 0.5px solid var(--input-border-color);
-  font-size: 1em;
+  border: 1px solid var(--input-border-color);
+  border-radius: 5px;
+  font-size: 0.95rem;
   line-height: 1.4em;
-  height: 1.6em;
-  padding: 0.1em 0.5em;
+  height: 1.85em;
+  padding: 0.15em 0.6em;
   @include input();
   &[disabled] {
     opacity: 0.3;
@@ -30,15 +78,32 @@
 .label {
   width: 30vw;
   text-align: right;
+  font-weight: 500;
 }
 .inputWrap {
   width: calc(70vw - 1rem);
   margin-left: 1rem;
 }
+.hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--secondary-color);
+  max-width: 38rem;
+}
 .accountList {
   margin: 0;
-  padding: 0;
+  padding: 0.5rem 0.75rem;
   list-style: none;
+  background: rgba(var(--dim-colors), 0.04);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  max-width: 36rem;
+
+  li {
+    margin: 0.2rem 0;
+  }
+
   input {
     border-radius: 3px;
     transform: translate(0px, -0.1em);
@@ -62,13 +127,12 @@
   }
 }
 .dateInput {
-  font-family: var(--font);
-  &::-webkit-calendar-picker-indicator {
-    display: none;
-  }
+  font-family: inherit;
 }
 .recalculateButton {
-  margin-left: 1em;
+  margin-left: 0.75em;
+  padding: 0.25em 0.8em;
+  border-radius: 5px;
 }
 .disabledCheckbox {
   color: var(--secondary-color);

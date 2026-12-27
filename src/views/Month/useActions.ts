@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import {
   ACTION_SET_CATEGORY_VALUE,
   ACTION_SET_CATEGORY_VALUES,
-  ACTION_SET_CATEGORY_ROLLOVER,
 } from '../../budget';
 import { Props } from './Types';
 
@@ -31,16 +30,6 @@ export default function useSetBudgeted({
           payload: {
             monthKey,
             values,
-          },
-        });
-      },
-      toggleRollover({ id, rollover }: { id: string; rollover: boolean }) {
-        dispatch({
-          type: ACTION_SET_CATEGORY_ROLLOVER,
-          payload: {
-            rollover,
-            monthKey,
-            categoryId: id,
           },
         });
       },

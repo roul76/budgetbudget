@@ -18,8 +18,11 @@ import semver from 'semver';
  *
  * ## 0.0.3 -> 0.0.4
  * added setting.ignorePendingTransactions
+ *
+ * ## 0.0.4 -> 0.0.5
+ * added setting.defaultOverspendRollover, monthStartDay, hiddenCategories
  */
-export const VERSION = '0.0.4';
+export const VERSION = '0.0.5';
 
 const categoryShape = t.partial({
   amount: t.number,
@@ -57,6 +60,9 @@ const optionalSettingsShape = t.partial(
     /** @deprecated */
     numberLocale: t.string,
     collapsedCategories: t.array(t.string),
+    defaultOverspendRollover: t.boolean,
+    monthStartDay: t.number,
+    hiddenCategories: t.array(t.string),
   },
   'optionalSettings',
 );
@@ -92,6 +98,13 @@ export function validateBudgetState(data: unknown): BudgetState {
     (data as any).settings.ignorePendingTransactions = false;
     (data as any).version = '0.0.4';
   }
+  // Upgrade to 0.0.5 version format
+  if (semver.lt(version, '0.0.5')) {
+    (data as any).settings.defaultOverspendRollover = false;
+    (data as any).settings.monthStartDay = 1;
+    (data as any).settings.hiddenCategories = [];
+    (data as any).version = '0.0.5';
+  }
   const c = budgetStateShape.decode(data);
   if (isLeft(c)) {
     throw ThrowReporter.report(c);
@@ -111,6 +124,8 @@ export type BudgetCategoryGroup = BudgetRow & {
   group: true;
   name: string;
   indentation: number;
+  hasHiddenActivity?: boolean;
+  allLeafCategoriesHidden?: boolean;
 };
 export type BudgetCategoryRow = Omit<BudgetCategoryGroup, 'group'> & {
   overspendRollover: boolean;
@@ -145,4 +160,6 @@ export type MonthDataGetter<R> = (
   categories: MoneyMoneyCategory[],
   incomeCategories: IncomeCategory[],
   round: (value: number) => number,
+  defaultOverspendRollover: boolean,
+  hiddenCategorySet?: Set<string>,
 ) => R;
