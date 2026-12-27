@@ -1,11 +1,16 @@
 import { app, IpcMain } from 'electron';
 import { join } from 'path';
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'fs';
 import { execFile } from 'child_process';
 import { parse } from 'plist';
 import osascript from './osascript';
 import scriptsDir from '../scriptsDir';
 import getSettings from '../../src/shared/settings';
+import {
+  decryptCachePayload,
+  encryptCachePayload,
+  excludeFromTimeMachine,
+} from './cacheCrypto';
 
 const DEFAULT_INCREMENTAL_SYNC_DAYS = 365;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -315,22 +320,62 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
   const inFlightTransactions = new Map<string, Promise<any>>();
   const accountTransactionCache = new Map<string, CachedTransactionHistory>();
 
-  function getDiskCachePath(): string {
+  let cacheDirPrepared = false;
+
+  function getCacheDir(): string {
     const cacheDir = join(app.getPath('userData'), 'cache');
     if (!existsSync(cacheDir)) {
-      mkdirSync(cacheDir, { recursive: true });
+      mkdirSync(cacheDir, { recursive: true, mode: 0o700 });
+      cacheDirPrepared = false;
     }
-    return join(cacheDir, 'transactions-cache-v1.json');
+    if (!cacheDirPrepared) {
+      excludeFromTimeMachine(cacheDir);
+      cacheDirPrepared = true;
+    }
+    return cacheDir;
+  }
+
+  function getDiskCachePath(): string {
+    return join(getCacheDir(), 'transactions-cache-v1.enc');
+  }
+
+  function getLegacyPlaintextCachePath(): string {
+    return join(getCacheDir(), 'transactions-cache-v1.json');
+  }
+
+  function removeFileIfExists(filePath: string) {
+    try {
+      if (existsSync(filePath)) {
+        unlinkSync(filePath);
+      }
+    } catch (err) {
+      console.warn(`Failed to remove cache file ${filePath}:`, err);
+    }
   }
 
   function loadDiskCache() {
+    const cachePath = getDiskCachePath();
+    const legacyPath = getLegacyPlaintextCachePath();
+
     try {
-      const cachePath = getDiskCachePath();
-      if (!existsSync(cachePath)) {
+      let serialized: string | null = null;
+
+      if (existsSync(cachePath)) {
+        const encryptedPayload = readFileSync(cachePath);
+        serialized = decryptCachePayload(encryptedPayload);
+      } else if (existsSync(legacyPath)) {
+        /* Migrate legacy unencrypted cache file and delete plaintext copy */
+        serialized = readFileSync(legacyPath, 'utf8');
+      }
+
+      if (!serialized) {
+        removeFileIfExists(legacyPath);
         return;
       }
-      const raw = JSON.parse(readFileSync(cachePath, 'utf8'));
+
+      const raw = JSON.parse(serialized);
       if (raw?.version !== CACHE_SCHEMA_VERSION || typeof raw.entries !== 'object' || raw.entries === null) {
+        removeFileIfExists(legacyPath);
         return;
       }
       for (const [key, entry] of Object.entries(raw.entries as Record<string, CachedTransactionHistory>)) {
@@ -342,25 +387,40 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
           });
         }
       }
+
+      if (!existsSync(cachePath) && accountTransactionCache.size > 0) {
+        if (saveDiskCache()) {
+          removeFileIfExists(legacyPath);
+        }
+      } else {
+        removeFileIfExists(legacyPath);
+      }
     } catch (err) {
-      console.warn('Failed to load persistent MoneyMoney transaction cache:', err);
+      console.warn('Failed to load encrypted MoneyMoney transaction cache; resetting cache:', err);
+      accountTransactionCache.clear();
+      removeFileIfExists(cachePath);
+      removeFileIfExists(legacyPath);
     }
   }
 
-  function saveDiskCache() {
+  function saveDiskCache(): boolean {
+    const cachePath = getDiskCachePath();
+    const tmpPath = `${cachePath}.tmp`;
     try {
-      const cachePath = getDiskCachePath();
       const entries: Record<string, CachedTransactionHistory> = {};
       accountTransactionCache.forEach((value, key) => {
         entries[key] = value;
       });
-      writeFileSync(
-        cachePath,
-        JSON.stringify({ version: CACHE_SCHEMA_VERSION, entries }),
-        'utf8',
-      );
+      const serialized = JSON.stringify({ version: CACHE_SCHEMA_VERSION, entries });
+      const encrypted = encryptCachePayload(serialized);
+      writeFileSync(tmpPath, encrypted, { mode: 0o600 });
+      renameSync(tmpPath, cachePath);
+      removeFileIfExists(getLegacyPlaintextCachePath());
+      return true;
     } catch (err) {
-      console.warn('Failed to write persistent MoneyMoney transaction cache:', err);
+      removeFileIfExists(tmpPath);
+      console.warn('Failed to write encrypted MoneyMoney transaction cache:', err);
+      return false;
     }
   }
 
@@ -529,14 +589,10 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
     cachedCategoriesPromise = null;
     inFlightTransactions.clear();
     accountTransactionCache.clear();
-    try {
-      const cachePath = getDiskCachePath();
-      if (existsSync(cachePath)) {
-        unlinkSync(cachePath);
-      }
-    } catch (err) {
-      console.warn('Failed to remove persistent transaction cache:', err);
-    }
+    const cachePath = getDiskCachePath();
+    removeFileIfExists(cachePath);
+    removeFileIfExists(`${cachePath}.tmp`);
+    removeFileIfExists(getLegacyPlaintextCachePath());
   }
 
   ipcMain.handle('MM_RESET_FULL_CACHE', clearAllCaches);
