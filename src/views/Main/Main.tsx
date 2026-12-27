@@ -28,21 +28,23 @@ export default function MainView({
   const openBudget = useCallback(() => {
     setView('budget');
   }, [setView]);
-  useSave(useMenu(moneyMoney.refresh, openSettings), state);
+  const { isModified, unsavedDialog } = useSave(
+    useMenu(moneyMoney.refresh, openSettings),
+    state,
+  );
 
-  switch (view) {
-    case 'budget':
-      return (
+  return (
+    <>
+      {view === 'budget' ? (
         <Budget
           moneyMoney={moneyMoney}
           state={state}
           dispatch={dispatch}
           numberFormatter={numberFormatter}
           openSettings={openSettings}
+          isModified={isModified}
         />
-      );
-    case 'settings':
-      return (
+      ) : (
         <Settings
           moneyMoney={moneyMoney}
           state={state}
@@ -50,6 +52,8 @@ export default function MainView({
           onClose={openBudget}
           numberFormatter={numberFormatter}
         />
-      );
-  }
+      )}
+      {unsavedDialog}
+    </>
+  );
 }

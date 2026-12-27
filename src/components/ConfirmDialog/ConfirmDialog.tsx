@@ -7,12 +7,15 @@ import styles from './ConfirmDialog.module.scss';
 type Props = {
   isOpen: boolean;
   title: string;
-  children: ReactNode;
+  children?: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
+  secondaryLabel?: string;
   danger?: boolean;
+  secondaryDanger?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  onSecondary?: () => void;
 };
 
 export default function ConfirmDialog({
@@ -21,9 +24,12 @@ export default function ConfirmDialog({
   children,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
+  secondaryLabel,
   danger = false,
+  secondaryDanger = false,
   onConfirm,
   onCancel,
+  onSecondary,
 }: Props) {
   const cancelButtonRef = useRef<HTMLDivElement | null>(null);
 
@@ -41,6 +47,19 @@ export default function ConfirmDialog({
         ev.stopPropagation();
         ev.preventDefault();
         onCancel();
+      } else if (
+        ev.key === 'Enter' &&
+        !danger &&
+        !ev.metaKey &&
+        !ev.ctrlKey &&
+        !ev.altKey
+      ) {
+        const active = document.activeElement as HTMLElement | null;
+        if (!active || active.tagName !== 'BUTTON') {
+          ev.stopPropagation();
+          ev.preventDefault();
+          onConfirm();
+        }
       }
     };
 
@@ -48,7 +67,7 @@ export default function ConfirmDialog({
     return () => {
       window.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [isOpen, onCancel]);
+  }, [isOpen, danger, onConfirm, onCancel]);
 
   if (!isOpen) {
     return null;
@@ -83,10 +102,26 @@ export default function ConfirmDialog({
               {cancelLabel}
             </Button>
           </div>
+          {secondaryLabel && onSecondary && (
+            <Button
+              type="button"
+              className={classNames(
+                styles.dialogButton,
+                secondaryDanger && styles.subtleDangerButton,
+              )}
+              onClick={onSecondary}
+            >
+              {secondaryLabel}
+            </Button>
+          )}
           <Button
             type="button"
             primary={!danger}
-            className={classNames(styles.dialogButton, danger && styles.dangerButton)}
+            className={classNames(
+              styles.dialogButton,
+              !danger && styles.primaryButton,
+              danger && styles.dangerButton,
+            )}
             onClick={onConfirm}
           >
             {confirmLabel}

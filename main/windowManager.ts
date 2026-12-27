@@ -21,9 +21,14 @@ export default function createWindowManager(
   let appIsQuitting = false;
   app.on('before-quit', () => {
     appIsQuitting = true;
+    broadcast('APP_QUITTING');
   });
   app.on('browser-window-created', () => {
     appIsQuitting = false;
+  });
+  ipcMain.on('CANCEL_QUIT', () => {
+    appIsQuitting = false;
+    broadcast('APP_QUIT_CANCELED');
   });
 
   function getFile(win: BrowserWindow | undefined): string | undefined {
@@ -32,15 +37,15 @@ export default function createWindowManager(
 
   function findFile(sender: WebContents) {
     return (Object.entries(windows).find(
-      ([_, { webContents }]) => webContents === sender,
+      ([_, win]) => !win.isDestroyed() && win.webContents === sender,
     ) || [])[0];
   }
 
   function getWindow(sender: WebContents) {
     return (
-      newWindows.find(({ webContents }) => webContents === sender) ||
+      newWindows.find((win) => !win.isDestroyed() && win.webContents === sender) ||
       (Object.entries(windows).find(
-        ([_, { webContents }]) => webContents === sender,
+        ([_, win]) => !win.isDestroyed() && win.webContents === sender,
       ) || [])[1]
     );
   }
@@ -77,9 +82,9 @@ export default function createWindowManager(
   }
 
   function broadcast(data: any) {
-    newWindows.concat(Object.values(windows)).forEach((win: any) => {
+    newWindows.concat(Object.values(windows)).forEach((win) => {
       if (win && !win.isDestroyed()) {
-        win.send(data);
+        win.webContents.send(data);
       }
     });
   }
@@ -157,18 +162,26 @@ export default function createWindowManager(
     return ev.sender.initialView;
   });
   ipcMain.on('QUIT', (ev) => {
+    const wasQuitting = appIsQuitting;
     const win = getWindow(ev.sender);
-    if (!win) {
-      throw new Error('Can not quit unregistered window');
+    if (win && !win.isDestroyed()) {
+      win.close();
     }
-    win.close();
+    if (wasQuitting) {
+      app.quit();
+    }
   });
   ipcMain.on('FILE_EDITED', (ev, edited) => {
     const win = getWindow(ev.sender);
-    if (!win) {
-      throw new Error('Can not set edited for unregistered window');
+    if (win && !win.isDestroyed()) {
+      win.setDocumentEdited(edited);
     }
-    win.setDocumentEdited(edited);
+  });
+  ipcMain.on('SET_WINDOW_TITLE', (ev, title: string) => {
+    const win = getWindow(ev.sender);
+    if (win && !win.isDestroyed() && typeof title === 'string') {
+      win.setTitle(title || app.name);
+    }
   });
   ipcMain.handle(
     'OPEN_EXTERNAL',

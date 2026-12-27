@@ -103,6 +103,31 @@
   }
 }
 
+.primaryButton {
+  background-color: rgba(var(--accent-colors), 1);
+  border-color: rgba(var(--accent-colors), 1);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.subtleDangerButton {
+  color: var(--dialog-danger);
+  border-color: rgba(215, 0, 21, 0.35);
+
+  :global([data-theme^='dark']) & {
+    border-color: rgba(255, 69, 58, 0.38);
+  }
+
+  &:hover {
+    background-color: rgba(215, 0, 21, 0.08);
+    filter: none;
+
+    :global([data-theme^='dark']) & {
+      background-color: rgba(255, 69, 58, 0.14);
+    }
+  }
+}
+
 .dangerButton {
   background-color: var(--dialog-danger);
   border-color: var(--dialog-danger);
