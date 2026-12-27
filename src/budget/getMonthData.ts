@@ -69,6 +69,14 @@ function emptyBudgetRow(): BudgetRow {
   return { budgeted: 0, spend: 0, balance: 0 };
 }
 
+type ParentBudgetRow = BudgetRow & {
+  totalLeafCount?: number;
+  hiddenLeafCount?: number;
+  hiddenWithValues?: boolean;
+  hasHiddenActivity?: boolean;
+  allLeafCategoriesHidden?: boolean;
+};
+
 type GetCategoryRowsArgs = {
   overspendRolloverState: OverspendRollover;
   categories: Category[];
@@ -76,6 +84,8 @@ type GetCategoryRowsArgs = {
   budget?: Budget;
   round: (value: number) => number;
   rolloverCategories: Omit<Rollover, 'total'>;
+  defaultOverspendRollover: boolean;
+  hiddenCategorySet?: Set<string>;
 };
 function getCategoryRows({
   overspendRolloverState,
@@ -84,30 +94,38 @@ function getCategoryRows({
   budget,
   round,
   rolloverCategories,
+  defaultOverspendRollover,
+  hiddenCategorySet,
 }: GetCategoryRowsArgs): {
   rollover: Rollover;
   categories: (BudgetCategoryGroup | BudgetCategoryRow)[];
   total: BudgetRow;
   overspendRolloverState: OverspendRollover;
 } {
-  const parentRows: BudgetRow[] = [emptyBudgetRow()];
+  const parentRows: ParentBudgetRow[] = [emptyBudgetRow()];
   const newOverspendRolloverState: OverspendRollover = {};
   const rollover: Rollover = { total: 0 };
+  const cats: (BudgetCategoryGroup | BudgetCategoryRow)[] = [];
+  const groupRows: ParentBudgetRow[] = [];
 
-  const cats = categories.map(({ group, uuid, indentation, name }):
-    | BudgetCategoryGroup
-    | BudgetCategoryRow => {
+  categories.forEach(({ group, uuid, indentation, name }) => {
     parentRows.splice(indentation + 1);
     if (group) {
-      const row = {
+      const row: ParentBudgetRow & BudgetCategoryGroup = {
         ...emptyBudgetRow(),
         uuid,
         name,
         group: true as const,
         indentation,
+        totalLeafCount: 0,
+        hiddenLeafCount: 0,
+        hiddenWithValues: false,
+        hasHiddenActivity: false,
+        allLeafCategoriesHidden: false,
       };
       parentRows[indentation + 1] = row;
-      return row;
+      groupRows.push(row);
+      cats.push(row);
     } else {
       const budgetCat = (budget && budget.categories[uuid]) || {
         amount: 0,
@@ -117,12 +135,9 @@ function getCategoryRows({
         amount: 0,
         transactions: [],
       };
+      const isHidden = Boolean(hiddenCategorySet && hiddenCategorySet.has(uuid));
 
-      const overspendRolloverSetting = budgetCat.rollover;
-      const overspendRollover =
-        overspendRolloverSetting !== undefined
-          ? overspendRolloverSetting
-          : overspendRolloverState[uuid] || false;
+      const overspendRollover = defaultOverspendRollover;
       newOverspendRolloverState[uuid] = overspendRollover;
 
       const budgetCategoryBalance = round(
@@ -132,6 +147,13 @@ function getCategoryRows({
         row.budgeted = round(row.budgeted + budgeted);
         row.spend = round(row.spend + spend.amount);
         row.balance = round(row.balance + budgetCategoryBalance);
+        row.totalLeafCount = (row.totalLeafCount || 0) + 1;
+        if (isHidden) {
+          row.hiddenLeafCount = (row.hiddenLeafCount || 0) + 1;
+          if (budgeted !== 0 || spend.amount !== 0) {
+            row.hiddenWithValues = true;
+          }
+        }
       });
 
       if (budgetCategoryBalance > 0 || overspendRollover) {
@@ -140,18 +162,32 @@ function getCategoryRows({
         rollover.total += budgetCategoryBalance;
       }
 
-      return {
-        name,
-        indentation,
-        overspendRollover,
-        group: false as const,
-        budgeted: round(budgeted),
-        spend: round(spend.amount),
-        balance: budgetCategoryBalance,
-        transactions: spend.transactions,
-        uuid,
-      };
+      if (!isHidden) {
+        cats.push({
+          name,
+          indentation,
+          overspendRollover,
+          group: false as const,
+          budgeted: round(budgeted),
+          spend: round(spend.amount),
+          balance: budgetCategoryBalance,
+          transactions: spend.transactions,
+          uuid,
+        });
+      }
     }
+  });
+
+  groupRows.forEach((row) => {
+    const totalLeaves = row.totalLeafCount || 0;
+    const hiddenLeaves = row.hiddenLeafCount || 0;
+    const allHidden = totalLeaves > 0 && hiddenLeaves === totalLeaves;
+    row.allLeafCategoriesHidden = allHidden;
+    row.hasHiddenActivity = Boolean(
+      (row as BudgetCategoryGroup).indentation > 0 &&
+        row.hiddenWithValues &&
+        !allHidden,
+    );
   });
 
   return {
@@ -169,6 +205,8 @@ const calcMonth: MonthDataGetter<InterMonthData> = function calcMonth(
   categories,
   incomeCategories,
   round,
+  defaultOverspendRollover,
+  hiddenCategorySet,
 ): InterMonthData {
   const {
     overspendRolloverState: prevOverspendRolloverState,
@@ -194,6 +232,8 @@ const calcMonth: MonthDataGetter<InterMonthData> = function calcMonth(
     budget,
     round,
     rolloverCategories,
+    defaultOverspendRollover,
+    hiddenCategorySet,
   });
   const uncategorized = (balance && balance.uncategorised) || {
     amount: 0,

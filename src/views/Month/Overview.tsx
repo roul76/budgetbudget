@@ -27,6 +27,7 @@ function ListItem({
 type Props = {
   month: MonthData;
   data?: DetailedMonthData;
+  defaultOverspendRollover?: boolean;
   canCopyFromPrevMonth?: boolean;
   onCopyFromPrevMonth?: () => void;
   canResetBudgets?: boolean;
@@ -37,6 +38,7 @@ function Overview({
   month: { name, date },
   data,
   numberFormatter,
+  defaultOverspendRollover = false,
   canCopyFromPrevMonth,
   onCopyFromPrevMonth,
   canResetBudgets,
@@ -73,10 +75,12 @@ function Overview({
               amount={numberFormatter.format(data.availableThisMonth.amount)}
               title="Available Funds"
             />
-            <ListItem
-              amount={numberFormatter.format(data.overspendPrevMonth)}
-              title={`Overspend in ${prevMonthName}`}
-            />
+            {!defaultOverspendRollover && (
+              <ListItem
+                amount={numberFormatter.format(data.overspendPrevMonth)}
+                title={`Overspend in ${prevMonthName}`}
+              />
+            )}
             {data.uncategorized.amount !== 0 && (
               <ListItem
                 amount={numberFormatter.format(data.uncategorized.amount)}

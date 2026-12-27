@@ -18,6 +18,16 @@
   }
 }
 
+:global([data-month-columns='2']) .month {
+  min-width: calc((100vw - var(--sidebar-width) - var(--scrollbar-x, 0)) / 2);
+  max-width: calc((100vw - var(--sidebar-width) - var(--scrollbar-x, 0)) / 2);
+}
+
+:global([data-month-columns='3']) .month {
+  min-width: calc((100vw - var(--sidebar-width) - var(--scrollbar-x, 0)) / 3);
+  max-width: calc((100vw - var(--sidebar-width) - var(--scrollbar-x, 0)) / 3);
+}
+
 .monthInner {
   min-height: 100%;
   border-right: 1px solid var(--element-border-color);
@@ -36,17 +46,12 @@
   top: 0px;
   height: var(--month-header-height);
   background: var(--background-color);
+  border-bottom: 1px solid var(--element-border-color);
   isolation: isolate;
 }
 
 .headerBorder {
-  display: block;
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  border: none;
-  margin: 0;
+  display: none;
 }
 
 .headTable {
@@ -127,6 +132,7 @@
 }
 
 .budgetRowGroup {
+  position: relative;
   letter-spacing: 0.12rem;
 
   span {
@@ -140,6 +146,71 @@
     &.negativeBalance {
       color: var(--group-color);
     }
+  }
+
+  &.groupTotalsHighlighted span {
+    color: var(--main-color);
+
+    &.zero {
+      color: var(--secondary-color);
+    }
+
+    &.negativeBalance {
+      color: var(--negative-color);
+    }
+  }
+}
+
+span.hiddenActivityWarning {
+  position: absolute;
+  left: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%) !important;
+  width: auto !important;
+  border-radius: 3px;
+  letter-spacing: normal;
+  font-size: 0.85rem;
+  line-height: 1;
+  color: #f59e0b;
+  cursor: help;
+  z-index: 10;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:global.focus-visible {
+    @include focusOutline();
+  }
+
+  &[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 5px);
+    left: 0;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+    background-color: var(--background-color);
+    color: var(--main-color);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.75rem;
+    font-weight: normal;
+    letter-spacing: normal;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 40;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 100ms ease 0s, visibility 0s linear 0s;
+  }
+
+  &[data-tooltip]:hover::after,
+  &[data-tooltip]:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 140ms ease 450ms, visibility 0s linear 450ms;
   }
 }
 
@@ -194,8 +265,12 @@
   position: absolute;
   left: 0.5rem;
   right: 0.5rem;
-  bottom: 2px;
-  color: var(--secondary-color);
+  bottom: 4px;
+  color: #6e6e73;
+
+  :global([data-theme^='dark']) & {
+    color: #8e8e93;
+  }
 
   div {
     @include budgetRowEntry();
@@ -235,7 +310,7 @@
     background-color: rgba(var(--dim-colors), 0.15);
   }
 
-  &[data-tooltip]:hover::after {
+  &[data-tooltip]::after {
     content: attr(data-tooltip);
     position: absolute;
     bottom: calc(100% + 6px);
@@ -253,6 +328,16 @@
     pointer-events: none;
     z-index: 30;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 100ms ease 0s, visibility 0s linear 0s;
+  }
+
+  &[data-tooltip]:hover::after,
+  &[data-tooltip]:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 140ms ease 450ms, visibility 0s linear 450ms;
   }
 
   &:active {

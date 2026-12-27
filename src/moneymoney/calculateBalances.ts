@@ -1,9 +1,16 @@
 import { Transaction, AmountWithTransactions, Balances } from './Types';
 
 /* Fast YYYY-MM key generation avoiding per-transaction date-fns format() parsing overhead */
-function fastMonthKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = date.getMonth() + 1;
+function fastMonthKey(date: Date, monthStartDay: number = 1): string {
+  let year = date.getFullYear();
+  let month = date.getMonth() + 1;
+  if (monthStartDay > 1 && date.getDate() >= monthStartDay) {
+    month += 1;
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
+  }
   return month < 10 ? `${year}-0${month}` : `${year}-${month}`;
 }
 
@@ -11,6 +18,7 @@ export default function calculateBalances(
   transactions: Transaction[],
   defaultCategoryIds: string[],
   ignorePendingTransactions: boolean,
+  monthStartDay: number = 1,
 ): Balances {
   const defaultCategorySet = new Set(defaultCategoryIds);
   const balances: Balances = {};
@@ -21,7 +29,7 @@ export default function calculateBalances(
       continue;
     }
 
-    const key = fastMonthKey(transaction.bookingDate);
+    const key = fastMonthKey(transaction.bookingDate, monthStartDay);
     let balance = balances[key];
     if (!balance) {
       balance = {

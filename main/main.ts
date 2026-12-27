@@ -2,7 +2,6 @@ import {
   app,
   BrowserWindow,
   dialog,
-  Menu,
   ipcMain,
   nativeTheme,
   systemPreferences,
@@ -16,17 +15,20 @@ import moneymoneyHandlers from './moneymoney/handlers';
 import getSettings from '../src/shared/settings';
 import { autoUpdater } from 'electron-updater';
 import { openAboutWindow } from './aboutWindow';
+import { openSettingsWindow } from './settingsWindow';
 
 /* Prevent CALayer overlay errors on Intel Macs while keeping GPU-composited animations smooth */
 app.commandLine.appendSwitch('disable-mac-overlays');
 
-autoUpdater.channel = 'alpha';
-
 export default function main() {
   disableUnused(app);
-  autoUpdater.checkForUpdatesAndNotify();
-
   const settings = getSettings();
+  const appSettings = settings.getAppSettings();
+  nativeTheme.themeSource = appSettings.theme;
+  autoUpdater.channel = appSettings.updateChannel;
+  if (appSettings.autoCheckUpdates) {
+    autoUpdater.checkForUpdatesAndNotify();
+  }
   const windowManager = createWindowManager(app, ipcMain, settings);
   windowManager.init();
 
@@ -43,6 +45,19 @@ export default function main() {
   ipcMain.handle('MENU_APP_ABOUT', () => {
     openAboutWindow();
   });
+  ipcMain.handle('MENU_APP_SETTINGS', () => {
+    openSettingsWindow();
+  });
+  ipcMain.handle('GET_APP_SETTINGS', () => {
+    return settings.getAppSettings();
+  });
+  ipcMain.handle('UPDATE_APP_SETTINGS', (_, patch) => {
+    const updated = settings.updateAppSettings(patch);
+    autoUpdater.channel = updated.updateChannel;
+    nativeTheme.themeSource = updated.theme;
+    windowManager.broadcast('UPDATE_APP_SETTINGS');
+    return updated;
+  });
   ipcMain.handle(
     'SHOW_UNSAVED_DIALOG',
     async (ev): Promise<number> => {
@@ -56,26 +71,6 @@ export default function main() {
         ? await dialog.showMessageBox(win, options)
         : await dialog.showMessageBox(options);
       return response;
-    },
-  );
-  ipcMain.handle(
-    'SHOW_ROLLOVER_CONTEXT_MENU',
-    async (ev, overspendRollover: boolean): Promise<boolean> => {
-      const win = BrowserWindow.fromWebContents(ev.sender);
-      return new Promise<boolean>((resolve) => {
-        const menu = Menu.buildFromTemplate([
-          {
-            label: overspendRollover
-              ? 'Stop overspending rollover'
-              : 'Rollover overspending',
-            click: () => resolve(true),
-          },
-        ]);
-        menu.popup({
-          window: win || undefined,
-          callback: () => resolve(false),
-        });
-      });
     },
   );
   nativeTheme.on('updated', () => {
