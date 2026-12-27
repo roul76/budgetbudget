@@ -1,7 +1,6 @@
 import {
   app,
   BrowserWindow,
-  dialog,
   ipcMain,
   nativeTheme,
   systemPreferences,
@@ -58,21 +57,6 @@ export default function main() {
     windowManager.broadcast('UPDATE_APP_SETTINGS');
     return updated;
   });
-  ipcMain.handle(
-    'SHOW_UNSAVED_DIALOG',
-    async (ev): Promise<number> => {
-      const win = BrowserWindow.fromWebContents(ev.sender);
-      const options = {
-        type: 'question' as const,
-        message: 'You have unsaved changes, do you really want to quit?',
-        buttons: ['Save & Quit', 'Discard & Quit', 'Cancel'],
-      };
-      const { response } = win
-        ? await dialog.showMessageBox(win, options)
-        : await dialog.showMessageBox(options);
-      return response;
-    },
-  );
   nativeTheme.on('updated', () => {
     windowManager.broadcast('UPDATE_SCHEME');
   });

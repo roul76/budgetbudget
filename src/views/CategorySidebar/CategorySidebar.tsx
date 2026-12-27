@@ -15,6 +15,7 @@ type Props = {
   categories: Category[];
   innerRef?: MutableRefObject<HTMLDivElement | null>;
   budgetName: string;
+  isModified?: boolean;
   collapsedCategories?: string[];
   dispatch: Dispatch<Action>;
   onOpenSettings?: () => void;
@@ -24,6 +25,7 @@ function CategorySidebar({
   categories,
   innerRef,
   budgetName,
+  isModified = false,
   collapsedCategories = [],
   dispatch,
   onOpenSettings,
@@ -78,7 +80,10 @@ function CategorySidebar({
   return (
     <div className={styles.sidebarWrap}>
       <div className={styles.sidebarHeader}>
-        <h3>{budgetName}</h3>
+        <div className={styles.budgetTitleGroup}>
+          <h3>{budgetName}</h3>
+          {isModified && <span className={styles.modifiedLabel}>Modified</span>}
+        </div>
         {onOpenSettings && (
           <button
             type="button"
