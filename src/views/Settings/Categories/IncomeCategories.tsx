@@ -19,7 +19,10 @@ export default function CategorySettings({
   const incomeCategoryIds = incomeCategories.map(({ id }) => id);
 
   return (
-    <Setting label="Income categories">
+    <Setting
+      label="Income categories"
+      hint="Transactions in these categories are added to 'To Budget' instead of appearing as expense rows. Set 'available in 0 months' to budget income in the same month it arrives, or '1 month' (or more) to hold it for future months (e.g. salary paid at the end of a month for the next month)."
+    >
       <ul className={styles.incomeCategories}>
         {incomeCategories.map(({ id, availableIn }) => {
           return (

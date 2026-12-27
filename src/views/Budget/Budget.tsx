@@ -17,6 +17,7 @@ import {
   MonthsContextProvider,
   NumberFormatter,
   formatDateKey,
+  getSharedSettings,
 } from '../../lib';
 import Month from '../Month';
 import BudgetHeader from './Header';
@@ -31,6 +32,7 @@ type Props = {
   dispatch: Dispatch<Action>;
   moneyMoney: MoneyMoneyRes;
   numberFormatter: NumberFormatter;
+  openSettings: () => void;
 };
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -51,12 +53,16 @@ function Budget({
   dispatch,
   moneyMoney,
   numberFormatter,
+  openSettings,
 }: Props) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const onSliderScrollRef = useRef<((target: HTMLDivElement) => void) | null>(
     null,
   );
   const [scrollTo, setScrollTo] = useState<ScrollTo | null>(null);
+  const [monthColumns, setMonthColumns] = useState(
+    () => getSharedSettings().getAppSettings().monthColumns,
+  );
   const { months, extendFuture, categories } = useBudgetData(state, moneyMoney);
   const safeCategories = categories || EMPTY_CATEGORIES;
 
@@ -257,6 +263,17 @@ function Budget({
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [scrollTo]);
 
+  useEffect(() => {
+    const { ipcRenderer } = require('electron');
+    const onAppSettingsUpdated = () => {
+      setMonthColumns(getSharedSettings().getAppSettings().monthColumns);
+    };
+    ipcRenderer.on('UPDATE_APP_SETTINGS', onAppSettingsUpdated);
+    return () => {
+      ipcRenderer.off('UPDATE_APP_SETTINGS', onAppSettingsUpdated);
+    };
+  }, []);
+
   const loadMore = useCallback(() => {
     extendFuture(12);
   }, [extendFuture]);
@@ -274,13 +291,18 @@ function Budget({
               />
             }
           >
-            <div ref={scrollContainerRef} className={styles.scrollWrapper}>
+            <div
+              ref={scrollContainerRef}
+              className={styles.scrollWrapper}
+              data-month-columns={monthColumns !== 'auto' ? monthColumns : undefined}
+            >
               <div className={styles.scrollInner}>
                 <CategorySidebar
                   budgetName={state.name}
                   dispatch={dispatch}
                   collapsedCategories={state.settings.collapsedCategories}
                   categories={safeCategories}
+                  onOpenSettings={openSettings}
                 />
                 <InfiniteSlider
                   innerRef={scrollContainerRef}
@@ -296,6 +318,9 @@ function Budget({
                       date={month.date}
                       dispatch={dispatch}
                       collapsedCategories={state.settings.collapsedCategories}
+                      defaultOverspendRollover={
+                        state.settings.defaultOverspendRollover
+                      }
                       month={month}
                       prevMonth={idx > 0 ? months[idx - 1] : undefined}
                       categories={safeCategories}

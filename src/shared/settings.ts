@@ -3,6 +3,29 @@ import fs from 'fs';
 
 export type RecentFile = { name: string; file: string };
 export type Settings = ReturnType<typeof getSettings>;
+export type AppSettings = {
+  theme: 'system' | 'light' | 'dark';
+  monthColumns: 'auto' | '2' | '3';
+  reopenLastBudgets: boolean;
+  defaultCurrency: string;
+  defaultFractionDigits: number;
+  defaultIgnorePending: boolean;
+  syncDays: number;
+  updateChannel: 'latest' | 'beta' | 'alpha';
+  autoCheckUpdates: boolean;
+};
+
+const DEFAULT_APP_SETTINGS: AppSettings = {
+  theme: 'system',
+  monthColumns: 'auto',
+  reopenLastBudgets: true,
+  defaultCurrency: 'EUR',
+  defaultFractionDigits: 2,
+  defaultIgnorePending: false,
+  syncDays: 365,
+  updateChannel: 'alpha',
+  autoCheckUpdates: true,
+};
 
 export default function getSettings() {
   function getOpenBudgets(checkExists: boolean = true) {
@@ -45,6 +68,18 @@ export default function getSettings() {
     return obs.dispose.bind(obs);
   }
 
+  function getAppSettings(): AppSettings {
+    const stored =
+      (settings.get('appSettings', {}) as Partial<AppSettings>) || {};
+    return { ...DEFAULT_APP_SETTINGS, ...stored };
+  }
+
+  function updateAppSettings(patch: Partial<AppSettings>): AppSettings {
+    const next = { ...getAppSettings(), ...patch };
+    settings.set('appSettings', next);
+    return next;
+  }
+
   return {
     getRecentFiles,
     addRecentFile,
@@ -52,5 +87,7 @@ export default function getSettings() {
     removeOpenBudget,
     getOpenBudgets,
     addOpenBudget,
+    getAppSettings,
+    updateAppSettings,
   };
 }

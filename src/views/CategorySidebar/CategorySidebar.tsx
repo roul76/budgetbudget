@@ -1,4 +1,10 @@
-import React, { MutableRefObject, useCallback, Dispatch, memo } from 'react';
+import React, {
+  MutableRefObject,
+  useCallback,
+  useMemo,
+  Dispatch,
+  memo,
+} from 'react';
 import { Sidebar, Row } from '../../components';
 import { Category } from '../../moneymoney';
 import styles from './CategorySidebar.module.scss';
@@ -11,6 +17,7 @@ type Props = {
   budgetName: string;
   collapsedCategories?: string[];
   dispatch: Dispatch<Action>;
+  onOpenSettings?: () => void;
 };
 
 function CategorySidebar({
@@ -19,7 +26,29 @@ function CategorySidebar({
   budgetName,
   collapsedCategories = [],
   dispatch,
+  onOpenSettings,
 }: Props) {
+  const groupsWithChildren = useMemo(() => {
+    const set = new Set<string>();
+    for (let i = 0; i < categories.length; i++) {
+      const cat = categories[i];
+      if (!cat.group) {
+        continue;
+      }
+      for (let j = i + 1; j < categories.length; j++) {
+        const next = categories[j];
+        if (next.indentation <= cat.indentation) {
+          break;
+        }
+        if (!next.group) {
+          set.add(cat.uuid);
+          break;
+        }
+      }
+    }
+    return set;
+  }, [categories]);
+
   const showCategory = useCallback(
     (ev: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
       dispatch({
@@ -50,12 +79,24 @@ function CategorySidebar({
     <div className={styles.sidebarWrap}>
       <div className={styles.sidebarHeader}>
         <h3>{budgetName}</h3>
+        {onOpenSettings && (
+          <button
+            type="button"
+            className={styles.settingsButton}
+            onClick={onOpenSettings}
+            data-tooltip="Budget Settings (⌥⌘,)"
+            aria-label="Budget Settings"
+          >
+            ⚙
+          </button>
+        )}
       </div>
       <Sidebar innerRef={innerRef} className={styles.categorySidebar}>
         {mapCategories(
           categories,
           collapsedCategories,
           ({ uuid, name, group, indentation, icon }, i, groupClosed) => {
+            const hasChildren = group && groupsWithChildren.has(uuid);
             return (
               <Row
                 key={uuid}
@@ -72,7 +113,7 @@ function CategorySidebar({
                   />
                 )}
                 <span className={styles.title}>{name}</span>
-                {group && (
+                {hasChildren && (
                   <>
                     <span className={styles.spacer} />
                     {collapsedCategories.includes(uuid) ? (

@@ -25,7 +25,14 @@ import format from 'date-fns/format';
 const UNMOUNT_DELAY_MS = 2500;
 
 function MonthContainer(props: Props) {
-  const { date, month, prevMonth, numberFormatter, collapsedCategories } = props;
+  const {
+    date,
+    month,
+    prevMonth,
+    numberFormatter,
+    collapsedCategories,
+    defaultOverspendRollover = false,
+  } = props;
   const isVisible = useIsVisible();
   const setVisibleMonth = useSetVisibleMonth();
   const ref = useRef<HTMLDivElement | null>(null);
@@ -67,7 +74,7 @@ function MonthContainer(props: Props) {
     };
   }, [visible]);
 
-  const { setBudgeted, setBudgetedBatch, toggleRollover } = useActions(props);
+  const { setBudgeted, setBudgetedBatch } = useActions(props);
 
   /* Memoize month calculation so unaffected months do not recompute on unrelated renders */
   const data = useMemo(
@@ -103,9 +110,8 @@ function MonthContainer(props: Props) {
     () => ({
       setBudgeted: handleSetBudgeted,
       setBudgetedBatch,
-      toggleRollover,
     }),
-    [handleSetBudgeted, setBudgetedBatch, toggleRollover],
+    [handleSetBudgeted, setBudgetedBatch],
   );
 
   /* Build lookup map of non-zero budgeted categories from previous month */
@@ -139,6 +145,10 @@ function MonthContainer(props: Props) {
     }
     return data.categories.some((cat) => !cat.group && cat.budgeted !== 0);
   }, [data]);
+
+  const formattedZero = useMemo(() => numberFormatter.format(0), [
+    numberFormatter,
+  ]);
 
   /* Copy handler for all categories (including collapsed ones) */
   const handleCopyFromPrevMonth = useCallback(() => {
@@ -211,6 +221,7 @@ function MonthContainer(props: Props) {
               month={month}
               data={data}
               numberFormatter={numberFormatter}
+              defaultOverspendRollover={defaultOverspendRollover}
               canCopyFromPrevMonth={canCopyFromPrevMonth}
               onCopyFromPrevMonth={handleCopyFromPrevMonth}
               canResetBudgets={canResetBudgets}
@@ -236,14 +247,14 @@ function MonthContainer(props: Props) {
       <ConfirmDialog
         isOpen={isResetDialogOpen}
         title="Reset Budgets"
-        confirmLabel="Reset to 0,00"
+        confirmLabel={`Reset to ${formattedZero}`}
         cancelLabel="Cancel"
         danger
         onConfirm={handleConfirmResetBudgets}
         onCancel={handleCancelResetBudgets}
       >
         Reset all budgets in <strong>{formattedMonthYear}</strong> to{' '}
-        <strong>0,00</strong>?<br />This will clear all budgeted amounts for this month,
+        <strong>{formattedZero}</strong>?<br />This will clear all budgeted amounts for this month,
         including collapsed categories.
       </ConfirmDialog>
     </MonthContextProvider>

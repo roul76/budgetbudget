@@ -27,7 +27,7 @@ function buildMenu(
   callbacks: CreateMenuCallbacks,
   recentFiles: RecentFile[],
 ): Electron.Menu {
-  const { refresh } = callbacks;
+  const { refresh, openSettings } = callbacks;
   const refreshEntry: MenuItemConstructorOptions[] = refresh
     ? [
         { type: 'separator' },
@@ -36,6 +36,16 @@ function buildMenu(
           enabled: true,
           accelerator: 'CommandOrControl+R',
           click: refresh,
+        },
+      ]
+    : [];
+  const budgetSettingsEntry: MenuItemConstructorOptions[] = openSettings
+    ? [
+        { type: 'separator' },
+        {
+          label: 'Budget Settings…',
+          accelerator: 'Alt+CommandOrControl+,',
+          click: openSettings,
         },
       ]
     : [];
@@ -70,7 +80,9 @@ function buildMenu(
           openRecent: createOpenRecent(recentFiles, (file) =>
             ipcRenderer.invoke('MENU_FILE_OPEN_EXISTING', file),
           ),
-          entries: fileMenuEntries.concat(refreshEntry),
+          entries: fileMenuEntries
+            .concat(budgetSettingsEntry)
+            .concat(refreshEntry),
         }),
         createEditMenu(),
         createWindowMenu(),
@@ -98,6 +110,7 @@ export default function useMenu(
           openSettings,
           refresh,
           welcome: () => ipcRenderer.invoke('MENU_FILE_WELCOME'),
+          openAppSettings: () => ipcRenderer.invoke('MENU_APP_SETTINGS'),
           openAbout: () => ipcRenderer.invoke('MENU_APP_ABOUT'),
         },
         recentFiles,

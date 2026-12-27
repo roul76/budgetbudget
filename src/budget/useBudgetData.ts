@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { Transaction, Category, MoneyMoneyRes } from '../moneymoney';
+import { filterEmptyCategoryGroups } from '../lib';
 import { BudgetState } from './Types';
 import useBudgets from './useBudgets';
 
@@ -19,30 +20,41 @@ export default function useBudgetData(
   state: BudgetState,
   { readCategories, readTransactions }: MoneyMoneyRes,
 ) {
-  const { incomeCategories } = state.settings;
+  const { incomeCategories, hiddenCategories = [] } = state.settings;
 
   const transactions = readTransactions();
   const [categories, defaultCategories] = readCategories();
-  const usableCategories = useMemo(() => {
+  const { calcCategories, visibleCategories } = useMemo(() => {
     if (!categoriesLoaded(categories)) {
-      return [];
+      return { calcCategories: [], visibleCategories: [] };
     }
-    const incomeCategoryIds = incomeCategories
-      .map(({ id }) => id)
-      .filter((id): id is string => id !== null);
-    return categories.filter(({ uuid }) => !incomeCategoryIds.includes(uuid));
-  }, [incomeCategories, categories]);
+    const incomeCategorySet = new Set(
+      incomeCategories
+        .map(({ id }) => id)
+        .filter((id): id is string => id !== null),
+    );
+    const hiddenCategorySet = new Set(hiddenCategories);
+    const withoutIncomeCategories = filterEmptyCategoryGroups(
+      categories.filter(({ uuid }) => !incomeCategorySet.has(uuid)),
+    );
+    return {
+      calcCategories: withoutIncomeCategories,
+      visibleCategories: withoutIncomeCategories.filter(
+        ({ uuid }) => !hiddenCategorySet.has(uuid),
+      ),
+    };
+  }, [incomeCategories, hiddenCategories, categories]);
 
   const [months, extendFuture] = useBudgets(
     transactionsLoaded(transactions) ? transactions : undefined,
-    usableCategories,
+    calcCategories,
     defaultCategories,
     state,
   );
 
   return {
     months,
-    categories: usableCategories,
+    categories: visibleCategories,
     extendFuture,
   };
 }

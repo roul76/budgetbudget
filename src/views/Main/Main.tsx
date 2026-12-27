@@ -38,6 +38,7 @@ export default function MainView({
           state={state}
           dispatch={dispatch}
           numberFormatter={numberFormatter}
+          openSettings={openSettings}
         />
       );
     case 'settings':

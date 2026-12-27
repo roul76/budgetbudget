@@ -1,6 +1,5 @@
-import React, { useCallback, memo } from 'react';
+import React, { memo } from 'react';
 import classNames from 'classnames';
-import { ipcRenderer } from 'electron';
 import { BudgetCategoryRow, BudgetCategoryGroup } from '../../budget';
 import { Row } from '../../components';
 import { Props } from './Types';
@@ -29,32 +28,14 @@ const BudgetRow = memo(function BudgetRow({
   name,
   odd,
   uuid,
-  overspendRollover,
   budgeted,
   spend,
   balance,
-  actions: { setBudgeted, toggleRollover },
+  actions: { setBudgeted },
   indentation,
   isCopied,
 }: BudgetRowProps) {
   const { format } = numberFormatter;
-
-  const showContextMenu = useCallback(
-    (ev: React.MouseEvent) => {
-      ev.preventDefault();
-      ipcRenderer
-        .invoke('SHOW_ROLLOVER_CONTEXT_MENU', overspendRollover)
-        .then((toggled: boolean) => {
-          if (toggled) {
-            toggleRollover({
-              id: uuid,
-              rollover: !overspendRollover,
-            });
-          }
-        });
-    },
-    [uuid, overspendRollover, toggleRollover],
-  );
 
   return (
     <Row
@@ -90,7 +71,6 @@ const BudgetRow = memo(function BudgetRow({
       <span
         role="gridcell"
         aria-label="balance"
-        onContextMenu={showContextMenu}
         className={classNames(
           balance === 0 && styles.zero,
           balance < 0 && styles.negativeBalance,
@@ -117,28 +97,65 @@ function Categories({
         collapsedCategories,
         (entry, i, groupClosed) => {
           if (entry.group) {
-            const { uuid, indentation, budgeted, spend, balance, name } = entry;
+            const {
+              uuid,
+              indentation,
+              budgeted,
+              spend,
+              balance,
+              name,
+              hasHiddenActivity,
+              allLeafCategoriesHidden,
+            } = entry;
+            const isCollapsed = collapsedCategories.includes(uuid);
+            const highlightGroupTotals = Boolean(
+              allLeafCategoriesHidden || isCollapsed,
+            );
+            const hiddenWarningText =
+              'Hidden categories in this group contain budgeted amounts or expenses';
             return (
               <Row
                 odd={!(i % 2)}
                 role="rowheader"
                 aria-label={name}
                 key={uuid}
-                className={classNames(styles.budgetRow, styles.budgetRowGroup)}
+                className={classNames(
+                  styles.budgetRow,
+                  styles.budgetRowGroup,
+                  highlightGroupTotals && styles.groupTotalsHighlighted,
+                )}
                 indent={indentation}
                 groupClosed={groupClosed}
               >
+                {hasHiddenActivity && (
+                  <span
+                    tabIndex={0}
+                    className={styles.hiddenActivityWarning}
+                    data-tooltip={hiddenWarningText}
+                    aria-label={hiddenWarningText}
+                  >
+                    ⚠
+                  </span>
+                )}
                 <span
                   role="columnheader"
                   aria-label="budgeted"
-                  className={classNames(budgeted === 0 && styles.zero)}
+                  className={classNames(
+                    budgeted === 0 && styles.zero,
+                    highlightGroupTotals &&
+                      budgeted < 0 &&
+                      styles.negativeBalance,
+                  )}
                 >
                   {format(budgeted)}
                 </span>
                 <span
                   role="columnheader"
                   aria-label="spend"
-                  className={classNames(spend === 0 && styles.zero)}
+                  className={classNames(
+                    spend === 0 && styles.zero,
+                    highlightGroupTotals && spend < 0 && styles.negativeBalance,
+                  )}
                 >
                   {format(spend)}
                 </span>

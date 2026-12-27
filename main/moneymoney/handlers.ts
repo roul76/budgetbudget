@@ -5,8 +5,9 @@ import { execFile } from 'child_process';
 import { parse } from 'plist';
 import osascript from './osascript';
 import scriptsDir from '../scriptsDir';
+import getSettings from '../../src/shared/settings';
 
-const INCREMENTAL_SYNC_DAYS = 365;
+const DEFAULT_INCREMENTAL_SYNC_DAYS = 365;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const ACCOUNT_DELIMITER = '===ACCOUNT===';
 const CACHE_SCHEMA_VERSION = 1;
@@ -49,7 +50,9 @@ function formatIsoDate(date: Date): string {
 }
 
 function getIncrementalStartDate(fullStartDate: string): string {
-  const cutoff = new Date(Date.now() - INCREMENTAL_SYNC_DAYS * MS_PER_DAY);
+  const syncDays =
+    getSettings().getAppSettings().syncDays || DEFAULT_INCREMENTAL_SYNC_DAYS;
+  const cutoff = new Date(Date.now() - syncDays * MS_PER_DAY);
   const cutoffStr = formatIsoDate(cutoff);
   return cutoffStr > fullStartDate ? cutoffStr : fullStartDate;
 }

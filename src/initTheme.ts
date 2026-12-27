@@ -1,4 +1,5 @@
 import { remote, ipcRenderer } from 'electron';
+import getSharedSettings from './lib/getSharedSettings';
 
 const { nativeTheme, systemPreferences } = remote;
 
@@ -24,9 +25,12 @@ function setColors() {
 }
 
 function setScheme() {
+  const { theme } = getSharedSettings().getAppSettings();
   const { shouldUseDarkColors, shouldUseHighContrastColors } = nativeTheme;
+  const isDark =
+    theme === 'dark' ? true : theme === 'light' ? false : shouldUseDarkColors;
   document.querySelector('html')!.dataset.theme = [
-    shouldUseDarkColors ? 'dark' : 'light',
+    isDark ? 'dark' : 'light',
     shouldUseHighContrastColors && 'high-contrast',
   ]
     .filter(Boolean)
@@ -41,4 +45,5 @@ export default function initTheme() {
   setColors();
   ipcRenderer.on('UPDATE_COLOR_PREFERENCES', setColors);
   ipcRenderer.on('UPDATE_SCHEME', setScheme);
+  ipcRenderer.on('UPDATE_APP_SETTINGS', setScheme);
 }

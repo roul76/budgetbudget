@@ -23,6 +23,7 @@ export {
 export { default as useMenu } from './useMenu';
 export { default as useSave, unsaved, markDirty } from './useSave';
 export { default as mapCategories } from './mapCategories';
+export { default as filterEmptyCategoryGroups } from './filterEmptyCategoryGroups';
 export { default as parseBudgetInput } from './parseBudgetInput';
 export { useRecentFiles } from './useRecentFiles';
 export {
