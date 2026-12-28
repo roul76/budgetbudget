@@ -11,6 +11,7 @@ import BudgetInput from './BudgetInput';
 type CategoriesProps = Omit<Props, 'budget'> & {
   budgetCategories?: (BudgetCategoryRow | BudgetCategoryGroup)[];
   copiedCategoryIds?: Set<string>;
+  copiedGroupIds?: Set<string>;
   actions: ActionCreators;
 };
 
@@ -85,6 +86,7 @@ const BudgetRow = memo(function BudgetRow({
 function Categories({
   budgetCategories = [],
   copiedCategoryIds,
+  copiedGroupIds,
   numberFormatter,
   actions,
   collapsedCategories = [],
@@ -110,6 +112,9 @@ function Categories({
             const isCollapsed = collapsedCategories.includes(uuid);
             const highlightGroupTotals = Boolean(
               allLeafCategoriesHidden || isCollapsed,
+            );
+            const isGroupCopied = Boolean(
+              highlightGroupTotals && copiedGroupIds?.has(uuid),
             );
             const hiddenWarningText =
               'Hidden categories in this group contain budgeted amounts or expenses';
@@ -145,6 +150,7 @@ function Categories({
                     highlightGroupTotals &&
                       budgeted < 0 &&
                       styles.negativeBalance,
+                    isGroupCopied && styles.copiedCell,
                   )}
                 >
                   {format(budgeted)}
@@ -152,10 +158,7 @@ function Categories({
                 <span
                   role="columnheader"
                   aria-label="spend"
-                  className={classNames(
-                    spend === 0 && styles.zero,
-                    highlightGroupTotals && spend < 0 && styles.negativeBalance,
-                  )}
+                  className={classNames(spend === 0 && styles.zero)}
                 >
                   {format(spend)}
                 </span>
