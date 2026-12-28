@@ -29,6 +29,8 @@ function MonthContainer(props: Props) {
     date,
     month,
     prevMonth,
+    budget,
+    prevBudget,
     numberFormatter,
     collapsedCategories,
     defaultOverspendRollover = false,
@@ -86,12 +88,10 @@ function MonthContainer(props: Props) {
   /* Clear copied indicator only when a category budget is actually changed */
   const handleSetBudgeted = useCallback(
     ({ amount, id }: { amount: number; id: string }) => {
-      const currentCategory = data?.categories.find(
-        (cat) => !cat.group && cat.uuid === id,
-      );
+      const prevAmount = budget?.categories?.[id]?.amount || 0;
       setBudgeted({ amount, id });
 
-      if (currentCategory && currentCategory.budgeted === amount) {
+      if (prevAmount === amount) {
         return;
       }
 
@@ -104,7 +104,7 @@ function MonthContainer(props: Props) {
         return next;
       });
     },
-    [data, setBudgeted],
+    [budget, setBudgeted],
   );
 
   const stableActions = useMemo(
@@ -115,55 +115,80 @@ function MonthContainer(props: Props) {
     [handleSetBudgeted, setBudgetedBatch],
   );
 
-  /* Build lookup map of non-zero budgeted categories from previous month */
+  /* Valid leaf expense category UUIDs (includes hidden categories, excludes income & stale UUIDs) */
+  const validExpenseCategoryIds = useMemo(() => {
+    const categoryTree = props.allCategories || props.categories;
+    const ids = new Set<string>();
+    for (let i = 0; i < categoryTree.length; i++) {
+      if (!categoryTree[i].group) {
+        ids.add(categoryTree[i].uuid);
+      }
+    }
+    return ids;
+  }, [props.allCategories, props.categories]);
+
+  /* Build lookup map of non-zero budgeted categories from previous month (including hidden ones) */
   const prevBudgetsMap = useMemo(() => {
     const map = new Map<string, number>();
-    if (!prevMonth) {
-      return map;
+    if (prevBudget?.categories) {
+      Object.entries(prevBudget.categories).forEach(([uuid, entry]) => {
+        const amount = entry?.amount || 0;
+        if (amount !== 0 && validExpenseCategoryIds.has(uuid)) {
+          map.set(uuid, amount);
+        }
+      });
     }
-    prevMonth.get().categories.forEach((cat) => {
-      if (!cat.group && cat.budgeted !== 0) {
-        map.set(cat.uuid, cat.budgeted);
-      }
-    });
     return map;
-  }, [prevMonth]);
+  }, [prevBudget, validExpenseCategoryIds]);
 
-  /* Check whether copyable budgets exist (previous month != 0 && current month == 0) */
+  /* Check whether copyable budgets exist (previous month != 0 && current month == 0, including hidden categories) */
   const canCopyFromPrevMonth = useMemo(() => {
     if (!data || prevBudgetsMap.size === 0) {
       return false;
     }
-    return data.categories.some(
-      (cat) => !cat.group && cat.budgeted === 0 && prevBudgetsMap.has(cat.uuid),
-    );
-  }, [data, prevBudgetsMap]);
+    const currentCategories = budget?.categories || {};
+    let hasCopyable = false;
+    prevBudgetsMap.forEach((prevAmount, uuid) => {
+      const currentAmount = currentCategories[uuid]?.amount || 0;
+      if (prevAmount !== 0 && currentAmount === 0) {
+        hasCopyable = true;
+      }
+    });
+    return hasCopyable;
+  }, [data, budget, prevBudgetsMap]);
 
-  /* Check whether any budgets != 0 are set in the current month */
+  /* Check whether any budgets != 0 are set in the current month (including hidden categories) */
   const canResetBudgets = useMemo(() => {
     if (!data) {
       return false;
     }
+    if (budget?.categories) {
+      const hasBudgetEntry = Object.values(budget.categories).some(
+        (entry) => (entry?.amount || 0) !== 0,
+      );
+      if (hasBudgetEntry) {
+        return true;
+      }
+    }
     return data.categories.some((cat) => !cat.group && cat.budgeted !== 0);
-  }, [data]);
+  }, [data, budget]);
 
   const formattedZero = useMemo(() => numberFormatter.format(0), [
     numberFormatter,
   ]);
 
-  /* Copy handler for all categories (including collapsed ones) */
+  /* Copy handler for all categories (including collapsed and hidden ones) */
   const handleCopyFromPrevMonth = useCallback(() => {
     if (!data || prevBudgetsMap.size === 0) {
       return;
     }
 
+    const currentCategories = budget?.categories || {};
     const updates: { categoryId: string; amount: number }[] = [];
-    data.categories.forEach((cat) => {
-      if (!cat.group && cat.budgeted === 0) {
-        const prevAmount = prevBudgetsMap.get(cat.uuid);
-        if (prevAmount !== undefined && prevAmount !== 0) {
-          updates.push({ categoryId: cat.uuid, amount: prevAmount });
-        }
+    prevBudgetsMap.forEach((prevAmount, uuid) => {
+      const currentAmount = currentCategories[uuid]?.amount || 0;
+      if (prevAmount !== 0 && currentAmount === 0) {
+        updates.push({ categoryId: uuid, amount: prevAmount });
       }
     });
 
@@ -175,7 +200,7 @@ function MonthContainer(props: Props) {
         return next;
       });
     }
-  }, [data, prevBudgetsMap, setBudgetedBatch]);
+  }, [data, budget, prevBudgetsMap, setBudgetedBatch]);
 
   /* Open reset confirmation modal */
   const handleOpenResetDialog = useCallback(() => {
@@ -185,23 +210,65 @@ function MonthContainer(props: Props) {
     setIsResetDialogOpen(true);
   }, [data]);
 
-  /* Execute reset across all categories (including collapsed ones) */
+  /* Execute reset across all categories (including collapsed and hidden ones) */
   const handleConfirmResetBudgets = useCallback(() => {
     setIsResetDialogOpen(false);
     if (!data) {
       return;
     }
 
-    const updates: { categoryId: string; amount: number }[] = [];
+    const resetIds = new Set<string>();
+    if (budget?.categories) {
+      Object.entries(budget.categories).forEach(([uuid, entry]) => {
+        if ((entry?.amount || 0) !== 0) {
+          resetIds.add(uuid);
+        }
+      });
+    }
     data.categories.forEach((cat) => {
       if (!cat.group && cat.budgeted !== 0) {
-        updates.push({ categoryId: cat.uuid, amount: 0 });
+        resetIds.add(cat.uuid);
       }
     });
 
+    const updates = Array.from(resetIds).map((categoryId) => ({
+      categoryId,
+      amount: 0,
+    }));
+
     setBudgetedBatch(updates);
     setCopiedCategoryIds(new Set());
-  }, [data, setBudgetedBatch]);
+  }, [data, budget, setBudgetedBatch]);
+
+  /* Track groups whose hidden or collapsed leaf categories received copied budgets */
+  const copiedGroupIds = useMemo(() => {
+    const groupIds = new Set<string>();
+    if (!copiedCategoryIds.size) {
+      return groupIds;
+    }
+
+    const categoryTree = props.allCategories || props.categories;
+    const stack: { uuid: string; indentation: number }[] = [];
+    for (let i = 0; i < categoryTree.length; i++) {
+      const cat = categoryTree[i];
+      while (
+        stack.length > 0 &&
+        stack[stack.length - 1].indentation >= cat.indentation
+      ) {
+        stack.pop();
+      }
+
+      if (cat.group) {
+        stack.push({ uuid: cat.uuid, indentation: cat.indentation });
+      } else if (copiedCategoryIds.has(cat.uuid)) {
+        for (let j = 0; j < stack.length; j++) {
+          groupIds.add(stack[j].uuid);
+        }
+      }
+    }
+
+    return groupIds;
+  }, [props.allCategories, props.categories, copiedCategoryIds]);
 
   const handleCancelResetBudgets = useCallback(() => {
     setIsResetDialogOpen(false);
@@ -240,6 +307,7 @@ function MonthContainer(props: Props) {
               numberFormatter={numberFormatter}
               budgetCategories={data.categories}
               copiedCategoryIds={copiedCategoryIds}
+              copiedGroupIds={copiedGroupIds}
               actions={stableActions}
             />
           ) : null}
@@ -256,7 +324,7 @@ function MonthContainer(props: Props) {
       >
         Reset all budgets in <strong>{formattedMonthYear}</strong> to{' '}
         <strong>{formattedZero}</strong>?<br />This will clear all budgeted amounts for this month,
-        including collapsed categories.
+        including collapsed and hidden categories.
       </ConfirmDialog>
     </MonthContextProvider>
   );

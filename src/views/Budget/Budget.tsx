@@ -67,8 +67,12 @@ function Budget({
   const [monthColumns, setMonthColumns] = useState(
     () => getSharedSettings().getAppSettings().monthColumns,
   );
-  const { months, extendFuture, categories } = useBudgetData(state, moneyMoney);
+  const { months, extendFuture, categories, allCategories } = useBudgetData(
+    state,
+    moneyMoney,
+  );
   const safeCategories = categories || EMPTY_CATEGORIES;
+  const safeAllCategories = allCategories || EMPTY_CATEGORIES;
 
   const handleHeaderMonthClick = useCallback(
     (key: string) => {
@@ -339,7 +343,12 @@ function Budget({
                       }
                       month={month}
                       prevMonth={idx > 0 ? months[idx - 1] : undefined}
+                      budget={state.budgets[month.key]}
+                      prevBudget={
+                        idx > 0 ? state.budgets[months[idx - 1].key] : undefined
+                      }
                       categories={safeCategories}
+                      allCategories={safeAllCategories}
                       numberFormatter={numberFormatter}
                       initialVisible={idx >= initialStartIndex && idx < initialStartIndex + 3}
                     />

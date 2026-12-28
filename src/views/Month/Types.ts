@@ -1,5 +1,5 @@
 import { NumberFormatter } from '../../lib';
-import { MonthData, Action } from '../../budget';
+import { MonthData, Action, Budget } from '../../budget';
 import { Dispatch } from 'react';
 import { Category } from '../../moneymoney';
 
@@ -10,8 +10,11 @@ export type Props = {
   defaultOverspendRollover?: boolean;
   date: Date;
   categories: Category[];
+  allCategories?: Category[];
   numberFormatter: NumberFormatter;
   month: MonthData;
   prevMonth?: MonthData;
+  budget?: Budget;
+  prevBudget?: Budget;
   initialVisible?: boolean;
 };
