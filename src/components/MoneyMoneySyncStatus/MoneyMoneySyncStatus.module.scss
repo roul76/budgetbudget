@@ -1,3 +1,5 @@
+@import '../../lib/mixins.scss';
+
 .syncStatusBanner {
   -webkit-app-region: no-drag;
   display: inline-flex;
@@ -9,7 +11,6 @@
   background: rgba(var(--dim-colors), 0.08);
   font-size: 0.78rem;
   color: var(--main-color);
-  contain: layout style;
 }
 
 .syncSpinner {
@@ -40,6 +41,7 @@
 }
 
 .syncBannerButton {
+  position: relative;
   appearance: none;
   background: var(--button-background);
   color: var(--main-color);
@@ -50,4 +52,51 @@
   cursor: pointer;
   margin: 0;
   min-width: auto;
+
+  &:hover {
+    border-color: var(--main-color);
+    background-color: rgba(var(--dim-colors), 0.15);
+  }
+
+  &:active {
+    background-color: rgba(var(--dim-colors), 0.25);
+  }
+
+  &:focus {
+    outline: none;
+  }
+
+  &:global.focus-visible {
+    @include focusOutline();
+  }
+
+  &[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+    background-color: var(--background-color);
+    color: var(--main-color);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.75rem;
+    font-weight: normal;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 50;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 100ms ease 0s, visibility 0s linear 0s;
+  }
+
+  &[data-tooltip]:hover::after,
+  &[data-tooltip]:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 140ms ease 450ms, visibility 0s linear 450ms;
+  }
 }

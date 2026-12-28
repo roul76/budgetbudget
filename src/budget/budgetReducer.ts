@@ -44,6 +44,9 @@ export const ACTION_SETTINGS_SET_INCOME_AVAILABLE_IN = Symbol(
 export const ACTION_SETTINGS_SET_CATEGORY_COLLAPSED = Symbol(
   'ACTION_SETTINGS_SET_CATEGORY_COLLAPSED',
 );
+export const ACTION_SETTINGS_SET_CATEGORIES_COLLAPSED = Symbol(
+  'ACTION_SETTINGS_SET_CATEGORIES_COLLAPSED',
+);
 export const ACTION_SETTINGS_SET_DEFAULT_OVERSPEND_ROLLOVER = Symbol(
   'ACTION_SETTINGS_SET_DEFAULT_OVERSPEND_ROLLOVER',
 );
@@ -131,6 +134,13 @@ type SetSettingsCategoryCollapsedAction = {
     collapsed: boolean;
   };
 };
+type SetSettingsCategoriesCollapsedAction = {
+  type: typeof ACTION_SETTINGS_SET_CATEGORIES_COLLAPSED;
+  payload: {
+    ids: string[];
+    collapsed: boolean;
+  };
+};
 type SetSettingsDefaultOverspendRolloverAction = {
   type: typeof ACTION_SETTINGS_SET_DEFAULT_OVERSPEND_ROLLOVER;
   payload: boolean;
@@ -161,6 +171,7 @@ export type Action =
   | UpdateSettingsIncomeCategory
   | SetSettingsIncomeAvailableIn
   | SetSettingsCategoryCollapsedAction
+  | SetSettingsCategoriesCollapsedAction
   | SetSettingsDefaultOverspendRolloverAction
   | SetSettingsMonthStartDayAction
   | SetSettingsHiddenCategoriesAction
@@ -354,6 +365,21 @@ function budgetReducer(state: BudgetState, action: Action): BudgetState {
             .concat(action.payload.collapsed ? [action.payload.id] : []),
         },
       };
+    case ACTION_SETTINGS_SET_CATEGORIES_COLLAPSED: {
+      const targetIds = new Set(action.payload.ids);
+      const filtered = (state.settings.collapsedCategories || []).filter(
+        (id) => !targetIds.has(id),
+      );
+      return {
+        ...state,
+        settings: {
+          ...state.settings,
+          collapsedCategories: action.payload.collapsed
+            ? filtered.concat(action.payload.ids)
+            : filtered,
+        },
+      };
+    }
     case ACTION_SETTINGS_SET_DEFAULT_OVERSPEND_ROLLOVER:
       return {
         ...state,
@@ -395,7 +421,8 @@ export function useBudgetReducer(
 
       if (
         action.type === ACTION_INIT ||
-        action.type === ACTION_SETTINGS_SET_CATEGORY_COLLAPSED
+        action.type === ACTION_SETTINGS_SET_CATEGORY_COLLAPSED ||
+        action.type === ACTION_SETTINGS_SET_CATEGORIES_COLLAPSED
       ) {
         return newState;
       }

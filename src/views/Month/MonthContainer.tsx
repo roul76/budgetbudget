@@ -34,6 +34,7 @@ function MonthContainer(props: Props) {
     numberFormatter,
     collapsedCategories,
     defaultOverspendRollover = false,
+    saveCount = 0,
     initialVisible = false,
   } = props;
   const isVisible = useIsVisible();
@@ -45,6 +46,13 @@ function MonthContainer(props: Props) {
   const [copiedCategoryIds, setCopiedCategoryIds] = useState<Set<string>>(
     () => new Set(),
   );
+
+  /* Clear copied highlight indicators once the budget file has been saved */
+  useEffect(() => {
+    if (saveCount > 0) {
+      setCopiedCategoryIds((prev) => (prev.size > 0 ? new Set() : prev));
+    }
+  }, [saveCount]);
 
   /* Register section element with the IntersectionObserver */
   useEffect(() => {

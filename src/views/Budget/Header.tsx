@@ -184,6 +184,8 @@ export default function BudgetHeader({
         name={formatDateKey(getToday())}
         className={styles.todayButton}
         onClick={handleClick}
+        data-tooltip="Jump to current month (⌘T)"
+        aria-label="Jump to current month"
       >
         Today
       </button>

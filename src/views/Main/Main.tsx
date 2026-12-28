@@ -27,7 +27,7 @@ export default function MainView({
   const openBudget = useCallback(() => {
     setView('budget');
   }, [setView]);
-  const { isModified, unsavedDialog } = useSave(
+  const { isModified, saveCount, unsavedDialog } = useSave(
     useMenu(moneyMoney.refresh, openSettings),
     state,
   );
@@ -42,6 +42,7 @@ export default function MainView({
           numberFormatter={numberFormatter}
           openSettings={openSettings}
           isModified={isModified}
+          saveCount={saveCount}
         />
       ) : (
         <Settings
