@@ -73,9 +73,20 @@ function SettingsContent(props: Props) {
         !ev.altKey &&
         canApply
       ) {
-        const active = document.activeElement as HTMLElement | null;
-        if (active && active.tagName === 'INPUT') {
-          active.blur();
+        const active = document.activeElement as HTMLInputElement | null;
+        if (active) {
+          const tag = active.tagName;
+          if (
+            tag === 'SELECT' ||
+            tag === 'TEXTAREA' ||
+            tag === 'BUTTON' ||
+            (tag === 'INPUT' && active.type === 'checkbox')
+          ) {
+            return;
+          }
+          if (tag === 'INPUT') {
+            active.blur();
+          }
         }
         ev.preventDefault();
         onClose();

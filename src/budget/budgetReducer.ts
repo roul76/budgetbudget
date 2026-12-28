@@ -196,9 +196,6 @@ function updateCategory(
   if (newCategory.amount === 0) {
     delete newCategory.amount;
   }
-  if (newCategory.rollover === false) {
-    delete newCategory.rollover;
-  }
 
   if (Object.keys(newCategory).length) {
     categories[categoryId] = newCategory;

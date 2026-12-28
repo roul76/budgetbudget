@@ -96,11 +96,6 @@ button.monthListEntry {
   border-bottom-color: rgba(var(--accent-colors), 1);
 }
 
-button.unloadedMonthListEntry {
-  cursor: default;
-  color: var(--secondary-color);
-}
-
 .monthListEntryYear {
   background-color: var(--background-color);
   z-index: 1;

@@ -11,10 +11,7 @@ const Header: FC<Props> = ({ children, visible = true }) => {
 
   return (
     <header className={styles.header}>
-      <div ref={registerHeader}>
-        {children}
-        <hr className={styles.headerBorder} />
-      </div>
+      <div ref={registerHeader}>{children}</div>
     </header>
   );
 };

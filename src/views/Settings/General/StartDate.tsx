@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
 import format from 'date-fns/format';
+import parseISO from 'date-fns/parseISO';
 import { useInputProps, getToday } from '../../../lib';
 import { ACTION_SETTINGS_SET_START_DATE } from '../../../budget';
 import Input from '../Input';
@@ -28,7 +29,7 @@ export default function StartDateSetting({
     ),
     validate: useCallback((ev) => {
       try {
-        const date = new Date(ev.target.value).getTime();
+        const date = parseISO(ev.target.value).getTime();
         if (isNaN(date) || typeof date !== 'number') {
           throw new Error('invalid');
         }

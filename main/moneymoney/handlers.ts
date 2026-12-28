@@ -1,6 +1,6 @@
 import { app, IpcMain } from 'electron';
 import { join } from 'path';
-import { existsSync, mkdirSync, promises as fsPromises, readFileSync, renameSync, unlinkSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, promises as fsPromises, readFileSync, unlinkSync } from 'fs';
 import { execFile } from 'child_process';
 import { parse } from 'plist';
 import osascript from './osascript';
@@ -46,11 +46,6 @@ function isDbLocked(err: any) {
 
 function delay(t: number) {
   return new Promise((r) => setTimeout(r, t));
-}
-
-/* Yield control back to the event loop before synchronous XML parsing */
-function yieldToEventLoop(): Promise<void> {
-  return new Promise((resolve) => setImmediate(resolve));
 }
 
 function formatIsoDate(date: Date): string {

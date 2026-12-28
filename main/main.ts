@@ -57,6 +57,13 @@ export default function main() {
     windowManager.broadcast('UPDATE_APP_SETTINGS');
     return updated;
   });
+  ipcMain.handle('GET_RECENT_FILES', () => {
+    return settings.getRecentFiles();
+  });
+  ipcMain.handle('ADD_RECENT_FILE', (_, file: string, name: string) => {
+    settings.addRecentFile(file, name);
+    windowManager.broadcast('UPDATE_RECENT_FILES');
+  });
   nativeTheme.on('updated', () => {
     windowManager.broadcast('UPDATE_SCHEME');
   });
