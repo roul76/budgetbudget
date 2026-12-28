@@ -55,6 +55,7 @@ export default function useBudgetData(
   return {
     months,
     categories: visibleCategories,
+    allCategories: calcCategories,
     extendFuture,
   };
 }
