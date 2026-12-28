@@ -10,13 +10,10 @@ export default function ScrollBarWidthProvider({
   const observer = useMemo(
     () =>
       new ResizeObserver(([{ target }]) => {
-        requestAnimationFrame(() => {
-          const { width, height } = target.getBoundingClientRect();
-
-          setScrollBarStyles({
-            '--scrollbar-x': `${200 - width}px`,
-            '--scrollbar-y': `${200 - height}px`,
-          });
+        const { width, height } = target.getBoundingClientRect();
+        setScrollBarStyles({
+          '--scrollbar-x': `${200 - width}px`,
+          '--scrollbar-y': `${200 - height}px`,
         });
       }),
     [setScrollBarStyles],
@@ -25,6 +22,12 @@ export default function ScrollBarWidthProvider({
     if (elm === null) {
       return;
     }
+
+    const { width, height } = elm.getBoundingClientRect();
+    setScrollBarStyles({
+      '--scrollbar-x': `${200 - width}px`,
+      '--scrollbar-y': `${200 - height}px`,
+    });
 
     observer.observe(elm);
 

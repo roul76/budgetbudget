@@ -9,12 +9,6 @@ type Props = {
   onCreate: () => void;
 };
 export default function Welcome({ onCreate }: Props) {
-  const [
-    transitioning,
-    startTransition,
-  ] = (React as any).unstable_useTransition({
-    timeoutMs: 3000,
-  });
   useMenu();
   useEffect(() => {
     const handler = () => {
@@ -33,9 +27,12 @@ export default function Welcome({ onCreate }: Props) {
       header={<Header>Welcome</Header>}
       className={styles.wrapper}
     >
-      <div>
+      <div className={styles.heroHeader}>
         <img
           className={styles.logo}
+          width={175}
+          height={175}
+          decoding="sync"
           src={logo}
           alt="BudgetBudget Logo - treasure chest"
         />
@@ -72,11 +69,7 @@ export default function Welcome({ onCreate }: Props) {
           <br />
 
           <h3>New to this?</h3>
-          <Button
-            primary
-            disabled={transitioning}
-            onClick={() => startTransition(() => onCreate())}
-          >
+          <Button primary onClick={onCreate}>
             Create a new Budget
           </Button>
         </div>

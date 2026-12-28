@@ -7,9 +7,21 @@ import {
 } from '../moneymoney';
 import Button from './Button';
 
-type Props = { className?: string; message: string; retry?: () => void };
+type Props = {
+  className?: string;
+  message: string;
+  retry?: () => void;
+  useCached?: () => void;
+  abort?: () => void;
+};
 
-export default function LoadingError({ className, message, retry }: Props) {
+export default function LoadingError({
+  className,
+  message,
+  retry,
+  useCached,
+  abort,
+}: Props) {
   return (
     <div className={className}>
       <p>{cleanMessage(message)}</p>
@@ -25,6 +37,16 @@ export default function LoadingError({ className, message, retry }: Props) {
           }
         >
           Goto MoneyMoney website
+        </Button>
+      )}
+      {useCached && (
+        <Button onClick={useCached}>
+          Continue with Cached Data
+        </Button>
+      )}
+      {abort && (
+        <Button onClick={abort}>
+          Cancel
         </Button>
       )}
       {retry && (

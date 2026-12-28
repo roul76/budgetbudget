@@ -15,11 +15,11 @@ type Props = {
   onChange: (ev: { amount: number; id: string }) => void;
 };
 
-const HORIZONTAL_SCROLL_DURATION_MS = 380;
+const HORIZONTAL_SCROLL_DURATION_MS = 420;
 let horizontalAnimRaf: number | null = null;
 
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
+function easeOutQuart(t: number): number {
+  return 1 - Math.pow(1 - t, 4);
 }
 
 function animateHorizontalScroll(
@@ -45,7 +45,7 @@ function animateHorizontalScroll(
   const step = (currentTime: number) => {
     const elapsed = currentTime - startTime;
     const progress = Math.min(elapsed / duration, 1);
-    const eased = easeOutCubic(progress);
+    const eased = easeOutQuart(progress);
 
     container.scrollLeft = startLeft + distance * eased;
 
