@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { rename, unlink, writeFile } from 'fs';
 import isEqual from 'lodash.isequal';
 import { ipcRenderer, Menu } from 'electron';
-import { getSharedSettings, isError } from '.';
+import { isError } from '.';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { MENU_ID_SAVE, MENU_ID_SAVE_AS } from './useMenu';
 import { BudgetState } from '../budget/Types';
@@ -166,7 +166,7 @@ export default function useSave(menu: Menu, state: BudgetState | null) {
           }
           return;
         }
-        getSharedSettings().addRecentFile(file, currentState.name);
+        ipcRenderer.invoke('ADD_RECENT_FILE', file, currentState.name).catch(() => {});
         if (quitAfterSave.current) {
           window.onbeforeunload = null;
           ipcRenderer.send('QUIT');

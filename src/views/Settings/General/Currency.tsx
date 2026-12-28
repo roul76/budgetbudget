@@ -20,10 +20,11 @@ export default function CurrencySetting({
       [dispatch],
     ),
     validate: useCallback((ev) => {
-      if (ev.target.value.replace(/a-z/gi, '').length !== 3) {
+      const cleaned = ev.target.value.trim();
+      if (!/^[a-z]{3}$/i.test(cleaned)) {
         throw new Error('Please provide a ISO_4217 currency code');
       }
-      return ev.target.value.toUpperCase();
+      return cleaned.toUpperCase();
     }, []),
   });
 

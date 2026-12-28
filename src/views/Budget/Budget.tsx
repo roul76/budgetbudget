@@ -294,6 +294,9 @@ function Budget({
       const targetMonth = monthsWrap?.children[initialStartIndex] as HTMLElement | undefined;
       if (targetMonth) {
         node.scrollLeft = Math.max(targetMonth.offsetLeft - (sidebar?.offsetWidth || 0), 0);
+        if (onSliderScrollRef.current) {
+          onSliderScrollRef.current(node);
+        }
       }
     },
     [initialStartIndex],
