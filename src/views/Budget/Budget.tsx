@@ -1,11 +1,13 @@
 import React, {
   Dispatch,
   useRef,
+  useMemo,
   useState,
   useCallback,
   useEffect,
   memo,
 } from 'react';
+import { ipcRenderer } from 'electron';
 import isSameMonth from 'date-fns/isSameMonth';
 import differenceInCalendarMonths from 'date-fns/differenceInCalendarMonths';
 import { BudgetState, Action, useBudgetData } from '../../budget';
@@ -254,19 +256,6 @@ function Budget({
   }, []);
 
   useEffect(() => {
-    if (scrollTo) {
-      const today = getToday();
-      const todayIndex = months.findIndex(({ date }) => isSameMonth(today, date));
-      if (todayIndex !== -1) {
-        /* Place previous month on the left so current month sits on the right (2-col) or center (3-col) */
-        scrollTo(Math.max(todayIndex - 1, 0), 'auto');
-      }
-    }
-    /* eslint-disable-next-line react-hooks/exhaustive-deps */
-  }, [scrollTo]);
-
-  useEffect(() => {
-    const { ipcRenderer } = require('electron');
     const onAppSettingsUpdated = () => {
       setMonthColumns(getSharedSettings().getAppSettings().monthColumns);
     };
@@ -280,6 +269,29 @@ function Budget({
     extendFuture(12);
   }, [extendFuture]);
 
+  const initialStartIndex = useMemo(() => {
+    const today = getToday();
+    const todayIndex = months.findIndex(({ date }) => isSameMonth(today, date));
+    return todayIndex !== -1 ? Math.max(todayIndex - 1, 0) : 0;
+  }, [months]);
+
+  const handleContainerMount = useCallback(
+    (node: HTMLDivElement | null) => {
+      scrollContainerRef.current = node;
+      if (!node || initialStartIndex <= 0) {
+        return;
+      }
+      const innerFlex = node.children[0] as HTMLElement | undefined;
+      const sidebar = innerFlex?.children[0] as HTMLElement | undefined;
+      const monthsWrap = innerFlex?.children[1] as HTMLElement | undefined;
+      const targetMonth = monthsWrap?.children[initialStartIndex] as HTMLElement | undefined;
+      if (targetMonth) {
+        node.scrollLeft = Math.max(targetMonth.offsetLeft - (sidebar?.offsetWidth || 0), 0);
+      }
+    },
+    [initialStartIndex],
+  );
+
   return (
     <MonthsContextProvider value={months}>
       <VisibleMothContextProvider>
@@ -290,11 +302,12 @@ function Budget({
                 onClick={handleHeaderMonthClick}
                 scrollRef={onSliderScrollRef}
                 scrollContainerRef={scrollContainerRef}
+                moneyMoney={moneyMoney}
               />
             }
           >
             <div
-              ref={scrollContainerRef}
+              ref={handleContainerMount}
               className={styles.scrollWrapper}
               data-month-columns={monthColumns !== 'auto' ? monthColumns : undefined}
             >
@@ -328,6 +341,7 @@ function Budget({
                       prevMonth={idx > 0 ? months[idx - 1] : undefined}
                       categories={safeCategories}
                       numberFormatter={numberFormatter}
+                      initialVisible={idx >= initialStartIndex && idx < initialStartIndex + 3}
                     />
                   ))}
                 </InfiniteSlider>

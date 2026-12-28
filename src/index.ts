@@ -15,15 +15,15 @@ const appEntry = document.getElementById('root')!;
 
   const [
     { createElement },
-    { unstable_createRoot },
+    { render },
     { default: App },
   ] = await Promise.all<
     typeof import('react'),
-    any, // TODO: use real type once concurrent mode is stable typeof import('react-dom'),
+    typeof import('react-dom'),
     typeof import('./App')
   >([import('react'), import('react-dom'), import('./App')]);
 
-  unstable_createRoot(appEntry).render(createElement(App));
+  render(createElement(App), appEntry);
 })().catch((err) => {
   console.error(err);
   appEntry.innerHTML = `<div>

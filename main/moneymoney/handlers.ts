@@ -1,6 +1,6 @@
 import { app, IpcMain } from 'electron';
 import { join } from 'path';
-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, promises as fsPromises, readFileSync, renameSync, unlinkSync, writeFileSync } from 'fs';
 import { execFile } from 'child_process';
 import { parse } from 'plist';
 import osascript from './osascript';
@@ -17,6 +17,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const ACCOUNT_DELIMITER = '===ACCOUNT===';
 const CACHE_SCHEMA_VERSION = 1;
 const MAX_CACHED_ACCOUNT_HISTORIES = 30;
+const METADATA_CACHE_FILE = 'metadata-cache-v1.enc';
 
 type SlimTransaction = {
   id: number;
@@ -32,6 +33,11 @@ type CachedTransactionHistory = {
   fullStartDate: string;
   transactions: SlimTransaction[];
   needsIncrementalRefresh: boolean;
+};
+
+type CachedMetadata = {
+  accounts?: unknown[];
+  categories?: unknown[];
 };
 
 function isDbLocked(err: any) {
@@ -55,8 +61,8 @@ function formatIsoDate(date: Date): string {
 }
 
 function getIncrementalStartDate(fullStartDate: string): string {
-  const syncDays =
-    getSettings().getAppSettings().syncDays || DEFAULT_INCREMENTAL_SYNC_DAYS;
+  const rawSyncDays = getSettings().getAppSettings().syncDays;
+  const syncDays = Math.max(1, Math.min(3650, rawSyncDays || DEFAULT_INCREMENTAL_SYNC_DAYS));
   const cutoff = new Date(Date.now() - syncDays * MS_PER_DAY);
   const cutoffStr = formatIsoDate(cutoff);
   return cutoffStr > fullStartDate ? cutoffStr : fullStartDate;
@@ -319,6 +325,9 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
 
   const inFlightTransactions = new Map<string, Promise<any>>();
   const accountTransactionCache = new Map<string, CachedTransactionHistory>();
+  let diskMetadataCache: CachedMetadata = {};
+  let lastSavedMetadataJson = '';
+  let cacheWriteQueue: Promise<void> = Promise.resolve();
 
   let cacheDirPrepared = false;
 
@@ -337,6 +346,10 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
 
   function getDiskCachePath(): string {
     return join(getCacheDir(), 'transactions-cache-v1.enc');
+  }
+
+  function getMetadataCachePath(): string {
+    return join(getCacheDir(), METADATA_CACHE_FILE);
   }
 
   function getLegacyPlaintextCachePath(): string {
@@ -389,9 +402,8 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
       }
 
       if (!existsSync(cachePath) && accountTransactionCache.size > 0) {
-        if (saveDiskCache()) {
-          removeFileIfExists(legacyPath);
-        }
+        saveDiskCache();
+        removeFileIfExists(legacyPath);
       } else {
         removeFileIfExists(legacyPath);
       }
@@ -403,28 +415,80 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
     }
   }
 
-  function saveDiskCache(): boolean {
+  function enqueueAsyncEncryptedWrite(targetPath: string, payloadBuilder: () => string, onSuccess?: () => void) {
+    cacheWriteQueue = cacheWriteQueue.then(
+      () =>
+        new Promise<void>((resolve) => {
+          setImmediate(async () => {
+            const tmpPath = `${targetPath}.tmp`;
+            try {
+              const serialized = payloadBuilder();
+              const encrypted = encryptCachePayload(serialized);
+              await fsPromises.writeFile(tmpPath, encrypted, { mode: 0o600 });
+              await fsPromises.rename(tmpPath, targetPath);
+              if (onSuccess) {
+                onSuccess();
+              }
+            } catch (err) {
+              removeFileIfExists(tmpPath);
+              console.warn(`Failed to write encrypted cache ${targetPath}:`, err);
+            } finally {
+              resolve();
+            }
+          });
+        }),
+    );
+  }
+
+  function saveDiskCache(): void {
     const cachePath = getDiskCachePath();
-    const tmpPath = `${cachePath}.tmp`;
+    const snapshotEntries: Record<string, CachedTransactionHistory> = {};
+    accountTransactionCache.forEach((value, key) => {
+      snapshotEntries[key] = {
+        fullStartDate: value.fullStartDate,
+        transactions: value.transactions.slice(),
+        needsIncrementalRefresh: value.needsIncrementalRefresh,
+      };
+    });
+    enqueueAsyncEncryptedWrite(
+      cachePath,
+      () => JSON.stringify({ version: CACHE_SCHEMA_VERSION, entries: snapshotEntries }),
+      () => removeFileIfExists(getLegacyPlaintextCachePath()),
+    );
+  }
+
+  function loadMetadataDiskCache() {
+    const metaPath = getMetadataCachePath();
     try {
-      const entries: Record<string, CachedTransactionHistory> = {};
-      accountTransactionCache.forEach((value, key) => {
-        entries[key] = value;
-      });
-      const serialized = JSON.stringify({ version: CACHE_SCHEMA_VERSION, entries });
-      const encrypted = encryptCachePayload(serialized);
-      writeFileSync(tmpPath, encrypted, { mode: 0o600 });
-      renameSync(tmpPath, cachePath);
-      removeFileIfExists(getLegacyPlaintextCachePath());
-      return true;
+      if (!existsSync(metaPath)) {
+        return;
+      }
+      const decrypted = decryptCachePayload(readFileSync(metaPath));
+      const parsed = JSON.parse(decrypted);
+      if (parsed && typeof parsed === 'object') {
+        diskMetadataCache = parsed;
+        lastSavedMetadataJson = JSON.stringify(parsed);
+      }
     } catch (err) {
-      removeFileIfExists(tmpPath);
-      console.warn('Failed to write encrypted MoneyMoney transaction cache:', err);
-      return false;
+      console.warn('Failed to load encrypted MoneyMoney metadata cache:', err);
+      diskMetadataCache = {};
+      lastSavedMetadataJson = '';
+      removeFileIfExists(metaPath);
     }
   }
 
+  function saveMetadataDiskCache() {
+    const serialized = JSON.stringify(diskMetadataCache);
+    if (serialized === lastSavedMetadataJson) {
+      return;
+    }
+    lastSavedMetadataJson = serialized;
+    const metaPath = getMetadataCachePath();
+    enqueueAsyncEncryptedWrite(metaPath, () => serialized);
+  }
+
   loadDiskCache();
+  loadMetadataDiskCache();
 
   async function ensureMoneyMoneyExists() {
     if (verifiedMoneyMoneyInstalled) {
@@ -451,8 +515,8 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
         return res;
       } catch (err) {
         if (isDbLocked(err)) {
-          if (retry < 3) {
-            await delay(retry * 500);
+          if (retry < 1) {
+            await delay(150);
             return withRetry(fn, retry + 1)(...args);
           }
           throw new Error('MoneyMoney database is locked');
@@ -463,18 +527,30 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
     }) as any;
   }
 
-  const fetchAccounts = withRetry(async () => {
-    const rawXml = await osascript(join(scriptsDir, 'exportAccounts.applescript'));
-    await yieldToEventLoop();
+  function parseAccountsFromXml(rawXml: string) {
     return base64Icons(removeEmptyAccountGroups(parse(rawXml)));
+  }
+
+  function parseCategoriesFromXml(rawXml: string) {
+    return base64Icons(parse(rawXml));
+  }
+
+  const fetchAccounts = withRetry(async () => {
+    const result = parseAccountsFromXml(
+      await osascript(join(scriptsDir, 'exportAccounts.applescript')),
+    );
+    diskMetadataCache.accounts = result;
+    saveMetadataDiskCache();
+    return result;
   });
 
   const fetchCategories = withRetry(async () => {
-    const rawXml = await osascript(
-      join(scriptsDir, 'exportCategories.applescript'),
+    const result = parseCategoriesFromXml(
+      await osascript(join(scriptsDir, 'exportCategories.applescript')),
     );
-    await yieldToEventLoop();
-    return base64Icons(parse(rawXml));
+    diskMetadataCache.categories = result;
+    saveMetadataDiskCache();
+    return result;
   });
 
   const runBatchExport = withRetry(
@@ -485,13 +561,13 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
       if (accountNumbers.length === 0) {
         return new Map();
       }
-      const rawOutput = await osascript(
-        join(scriptsDir, 'exportTransactions.applescript'),
-        startDate,
-        ...accountNumbers,
+      return parseBatchTransactionsOutput(
+        await osascript(
+          join(scriptsDir, 'exportTransactions.applescript'),
+          startDate,
+          ...accountNumbers,
+        ),
       );
-      await yieldToEventLoop();
-      return parseBatchTransactionsOutput(rawOutput);
     },
   );
 
@@ -589,6 +665,10 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
     cachedCategoriesPromise = null;
     inFlightTransactions.clear();
     accountTransactionCache.clear();
+    diskMetadataCache = {};
+    lastSavedMetadataJson = '';
+    removeFileIfExists(getMetadataCachePath());
+    removeFileIfExists(`${getMetadataCachePath()}.tmp`);
     const cachePath = getDiskCachePath();
     removeFileIfExists(cachePath);
     removeFileIfExists(`${cachePath}.tmp`);
@@ -596,6 +676,38 @@ export default function moneymoneyHandlers(ipcMain: IpcMain) {
   }
 
   ipcMain.handle('MM_RESET_FULL_CACHE', clearAllCaches);
+
+  function getCachedSnapshot(accountNumbers: string[], startDate: string) {
+    const hasAccounts =
+      Array.isArray(diskMetadataCache.accounts) &&
+      diskMetadataCache.accounts.length > 0;
+    const hasCategories =
+      Array.isArray(diskMetadataCache.categories) &&
+      diskMetadataCache.categories.length > 0;
+    const transactionsByAccount = accountNumbers.map((accountNumber) => {
+      const entry = accountTransactionCache.get(`${accountNumber}|${startDate}`);
+      return entry ? entry.transactions : null;
+    });
+    const hasTransactions =
+      accountNumbers.length === 0 ||
+      transactionsByAccount.every((txs) => Array.isArray(txs));
+    return {
+      accounts: hasAccounts ? diskMetadataCache.accounts : null,
+      categories: hasCategories ? diskMetadataCache.categories : null,
+      transactions: hasTransactions
+        ? transactionsByAccount.map((txs) => ({ transactions: txs || [] }))
+        : null,
+    };
+  }
+
+  (app as any).getMoneyMoneyCachedSnapshot = getCachedSnapshot;
+
+  ipcMain.handle(
+    'MM_GET_CACHED_SNAPSHOT',
+    (_, accountNumbers: string[], startDate: string) => {
+      return getCachedSnapshot(accountNumbers, startDate);
+    },
+  );
 
   ipcMain.handle('MM_EXPORT_ACCOUNTS', () => {
     if (!cachedAccountsPromise) {

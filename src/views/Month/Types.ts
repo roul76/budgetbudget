@@ -13,4 +13,5 @@ export type Props = {
   numberFormatter: NumberFormatter;
   month: MonthData;
   prevMonth?: MonthData;
+  initialVisible?: boolean;
 };

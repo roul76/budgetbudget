@@ -1,4 +1,4 @@
-import React, { useEffect, useState, memo } from 'react';
+import React, { memo } from 'react';
 import cx from 'classnames';
 import classNames from 'classnames';
 import format from 'date-fns/format';
@@ -50,12 +50,6 @@ function Overview({
       data.toBudget < 0 && styles.negative,
     )
     : '';
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const i = setTimeout(() => setVisible(Boolean(data)), 50);
-    return () => clearTimeout(i);
-  }, [data]);
 
   const prevMonthName = format(subMonths(date, 1), 'MMM');
 
@@ -67,7 +61,7 @@ function Overview({
           <ul
             className={cx(
               styles.headTable,
-              visible && styles.headTableVisible,
+              styles.headTableVisible,
               data.uncategorized.amount === 0 && styles.headTableNoUncategorized,
             )}
           >

@@ -14,9 +14,9 @@ import {
   Tab,
   TabBar,
   Header,
-  HeaderSpacer,
   Button,
   Loading,
+  MoneyMoneySyncStatus,
 } from '../../components';
 import General from './General';
 import Categories from './Categories';
@@ -51,7 +51,7 @@ function SettingsContent(props: Props) {
       !isEqual(props.state.settings, initialStateRef.current.settings),
     [props.state.name, props.state.settings],
   );
-  const canApply = valid && hasChanges;
+  const canApply = valid && hasChanges && !props.moneyMoney.isSyncing;
 
   const handleCancel = useCallback(() => {
     dispatch({ type: ACTION_INIT, payload: initialStateRef.current });
@@ -123,10 +123,14 @@ export default function Settings(props: Props) {
     <Content
       background
       header={
-        <Header center>
-          <HeaderSpacer />
-          <span>Budget Settings</span>
-          <HeaderSpacer />
+        <Header>
+          <span className={styles.headerTitle}>
+            Budget Settings
+          </span>
+          <MoneyMoneySyncStatus
+            moneyMoney={props.moneyMoney}
+            className={styles.headerSyncStatus}
+          />
         </Header>
       }
     >

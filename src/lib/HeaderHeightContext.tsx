@@ -19,7 +19,7 @@ export const HeaderHeightProvider: FC = ({ children }) => {
   const headers = useRef<{ [k: number]: HTMLElement }>({});
   const heights = useRef<Map<HTMLElement, number>>(new Map());
   const visibleSet = useRef<Set<HTMLElement>>(new Set());
-  const [height, setHeight] = useState<number>(0);
+  const [height, setHeight] = useState<number>(176);
 
   const recalculateMax = useCallback(() => {
     let maxH = 0;
@@ -57,16 +57,22 @@ export const HeaderHeightProvider: FC = ({ children }) => {
         }
         return;
       }
-      if (headers.current[id] !== header) {
-        observer.observe(header);
-        headers.current[id] = header;
-      }
       if (isVisible) {
+        const alreadyMeasured = heights.current.has(header);
+        if (headers.current[id] !== header) {
+          observer.observe(header);
+          headers.current[id] = header;
+        }
         visibleSet.current.add(header);
-      } else {
+        if (alreadyMeasured) {
+          recalculateMax();
+        }
+      } else if (headers.current[id]) {
+        observer.unobserve(header);
+        heights.current.delete(header);
         visibleSet.current.delete(header);
+        delete headers.current[id];
       }
-      recalculateMax();
     },
     [headers, observer, recalculateMax],
   );
