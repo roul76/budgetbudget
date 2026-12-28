@@ -60,6 +60,7 @@ function writeFileAtomic(
 
 export default function useSave(menu: Menu, state: BudgetState | null) {
   const [saved, setSaved] = useState<BudgetState | null>(null);
+  const [saveCount, setSaveCount] = useState<number>(0);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isModified, setIsModified] = useState<boolean>(false);
   const [isCloseDialogOpen, setIsCloseDialogOpen] = useState<boolean>(false);
@@ -174,6 +175,7 @@ export default function useSave(menu: Menu, state: BudgetState | null) {
         if (!canceled) {
           delete (currentState as any)[DIRTY];
           setSaved(currentState);
+          setSaveCount((c) => c + 1);
         }
       });
     };
@@ -201,6 +203,7 @@ export default function useSave(menu: Menu, state: BudgetState | null) {
     if (saved && isSemanticallyEqual(state, saved)) {
       delete (state as any)[DIRTY];
       enable(false);
+      setSaveCount((c) => c + 1);
       return;
     }
     enable(true);
@@ -281,5 +284,5 @@ export default function useSave(menu: Menu, state: BudgetState | null) {
     ),
   );
 
-  return { isModified, unsavedDialog };
+  return { isModified, saveCount, unsavedDialog };
 }

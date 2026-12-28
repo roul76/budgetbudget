@@ -39,11 +39,13 @@ export default function MoneyMoneySyncStatus({ moneyMoney, className }: Props) {
         )}
         role="alert"
       >
-        <span>MoneyMoney locked (offline cache)</span>
+        <span>MoneyMoney locked</span>
         <button
           type="button"
           className={styles.syncBannerButton}
           onClick={moneyMoney.refresh}
+          data-tooltip="Retry syncing with MoneyMoney"
+          aria-label="Retry syncing with MoneyMoney"
         >
           Retry
         </button>
@@ -51,8 +53,10 @@ export default function MoneyMoneySyncStatus({ moneyMoney, className }: Props) {
           type="button"
           className={styles.syncBannerButton}
           onClick={moneyMoney.continueWithCache}
+          data-tooltip="Dismiss warning and continue with cached data"
+          aria-label="Ignore sync error and continue with cached data"
         >
-          Use Cache
+          Ignore
         </button>
       </div>
     );

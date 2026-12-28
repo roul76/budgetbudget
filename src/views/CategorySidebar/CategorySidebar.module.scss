@@ -60,21 +60,30 @@
 .settingsButton {
   position: relative;
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
   color: var(--secondary-color);
   cursor: pointer;
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   line-height: 1;
-  padding: 0.1rem 0.25rem;
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
   margin-top: -0.15rem;
   flex-shrink: 0;
 
   &:hover {
     color: var(--main-color);
-    border-color: var(--border-color);
-    background-color: rgba(var(--dim-colors), 0.12);
+    border-color: var(--main-color);
+    background-color: rgba(var(--dim-colors), 0.15);
+  }
+
+  &:active {
+    background-color: rgba(var(--dim-colors), 0.25);
   }
 
   &:focus {
@@ -116,29 +125,70 @@
 }
 
 .showHide {
-  opacity: 0;
+  position: relative;
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
-  border: none;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
   color: var(--secondary-color);
-  padding: 0 0.25rem;
-  font-size: 0.75rem;
-  line-height: 1.2;
-  height: auto;
-  width: auto;
-  min-width: 0;
-  margin: 0;
+  padding: 0;
+  font-size: 0.85rem;
+  line-height: 1;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-width: 1.15rem;
+  margin: 0 0 0 0.35rem;
   flex-shrink: 0;
   cursor: pointer;
-  border-radius: 2px;
+
+  &:hover {
+    color: var(--main-color);
+    border-color: var(--main-color);
+    background-color: rgba(var(--dim-colors), 0.15);
+  }
+
+  &:active {
+    background-color: rgba(var(--dim-colors), 0.25);
+  }
 
   &:focus {
     outline: none;
   }
 
   &:global.focus-visible {
-    opacity: 1;
     @include focusOutline();
+  }
+
+  &[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 5px);
+    right: 0;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+    background-color: var(--background-color);
+    color: var(--main-color);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.75rem;
+    font-weight: normal;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 50;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 100ms ease 0s, visibility 0s linear 0s;
+  }
+
+  &[data-tooltip]:hover::after,
+  &[data-tooltip]:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 140ms ease 450ms, visibility 0s linear 450ms;
   }
 }
 
@@ -153,12 +203,6 @@
     inset: 0;
     background-color: var(--background-color);
     z-index: -1;
-  }
-
-  &:hover {
-    .showHide {
-      opacity: 1;
-    }
   }
 }
 

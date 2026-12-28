@@ -58,11 +58,11 @@
   width: 100%;
   list-style: none;
   margin: 0;
-  padding: 0 0 3.3rem;
+  padding: 0 0 3.65rem;
   opacity: 0;
 
   &.headTableNoUncategorized {
-    padding-bottom: calc(3.3rem + 1.45em);
+    padding-bottom: calc(3.65rem + 1.45em);
   }
 
   li {
@@ -265,25 +265,35 @@ span.hiddenActivityWarning {
   left: 0.5rem;
   right: 0.5rem;
   bottom: 4px;
+  display: flex;
+  align-items: flex-end;
   color: #6e6e73;
 
   :global([data-theme^='dark']) & {
     color: #8e8e93;
   }
 
-  div {
+  > div {
     @include budgetRowEntry();
     white-space: nowrap;
     font-weight: bold;
-
-    span {
-      display: inline-block;
-      margin-top: 4px;
-      color: var(--main-color);
-      font-weight: bold;
-      font-family: var(--font-mono);
-    }
   }
+}
+
+.budgetHeaderLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 1.3rem;
+  line-height: 1;
+}
+
+.budgetTotalValue {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--main-color);
+  font-weight: bold;
+  font-family: var(--font-mono);
 }
 
 .headerActionButton {
@@ -291,15 +301,14 @@ span.hiddenActivityWarning {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 1.15rem;
-  padding: 0 0.3rem;
-  margin-right: 0.2rem;
-  vertical-align: baseline;
+  height: 1.3rem;
+  padding: 0 0.35rem;
+  margin-right: 0.25rem;
   background: transparent;
   border: 1px solid var(--border-color);
   border-radius: 3px;
   color: var(--secondary-color);
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   line-height: 1;
   cursor: pointer;
 

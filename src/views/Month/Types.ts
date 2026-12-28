@@ -16,5 +16,6 @@ export type Props = {
   prevMonth?: MonthData;
   budget?: Budget;
   prevBudget?: Budget;
+  saveCount?: number;
   initialVisible?: boolean;
 };

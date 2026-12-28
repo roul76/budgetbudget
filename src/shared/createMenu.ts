@@ -143,17 +143,9 @@ export function createHelpMenu({ openExternal }: HelpMenuOptions): MenuConfig {
     label: 'Help',
     submenu: [
       {
-        label: 'Advanced Budget Input',
-        click: () =>
-          openExternal(
-            'https://github.com/Xiphe/budgetbudget/wiki/BudgetInput',
-          ),
-      },
-      { type: 'separator' },
-      {
         label: 'Report issue',
         click: () =>
-          openExternal('https://github.com/Xiphe/budgetbudget/issues'),
+          openExternal('https://github.com/roul76/budgetbudget/issues'),
       },
     ],
     role: 'help',

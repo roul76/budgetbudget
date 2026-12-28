@@ -36,6 +36,7 @@ type Props = {
   numberFormatter: NumberFormatter;
   openSettings: () => void;
   isModified?: boolean;
+  saveCount?: number;
 };
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -58,6 +59,7 @@ function Budget({
   numberFormatter,
   openSettings,
   isModified = false,
+  saveCount = 0,
 }: Props) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const onSliderScrollRef = useRef<((target: HTMLDivElement) => void) | null>(
@@ -181,11 +183,12 @@ function Budget({
         scrollVertical: moveVertical,
       } = keyHandlersRef.current;
 
-      /* Jump to Today on Cmd+T (always) or plain 't' (when outside inputs) */
+      /* Jump to Today on Cmd+T */
       if (
         (ev.key === 't' || ev.key === 'T') &&
-        ((ev.metaKey && !ev.ctrlKey && !ev.altKey) ||
-          (!inInput && !ev.metaKey && !ev.ctrlKey && !ev.altKey))
+        ev.metaKey &&
+        !ev.ctrlKey &&
+        !ev.altKey
       ) {
         ev.preventDefault();
         goToMonth(formatDateKey(getToday()));
@@ -350,6 +353,7 @@ function Budget({
                       categories={safeCategories}
                       allCategories={safeAllCategories}
                       numberFormatter={numberFormatter}
+                      saveCount={saveCount}
                       initialVisible={idx >= initialStartIndex && idx < initialStartIndex + 3}
                     />
                   ))}

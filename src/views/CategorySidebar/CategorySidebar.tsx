@@ -8,7 +8,11 @@ import React, {
 import { Sidebar, Row } from '../../components';
 import { Category } from '../../moneymoney';
 import styles from './CategorySidebar.module.scss';
-import { Action, ACTION_SETTINGS_SET_CATEGORY_COLLAPSED } from '../../budget';
+import {
+  Action,
+  ACTION_SETTINGS_SET_CATEGORY_COLLAPSED,
+  ACTION_SETTINGS_SET_CATEGORIES_COLLAPSED,
+} from '../../budget';
 import { mapCategories } from '../../lib';
 
 type Props = {
@@ -30,8 +34,12 @@ function CategorySidebar({
   dispatch,
   onOpenSettings,
 }: Props) {
-  const groupsWithChildren = useMemo(() => {
-    const set = new Set<string>();
+  const {
+    groupsWithChildren,
+    descendantGroupsMap,
+    directChildGroupsMap,
+  } = useMemo(() => {
+    const withChildren = new Set<string>();
     for (let i = 0; i < categories.length; i++) {
       const cat = categories[i];
       if (!cat.group) {
@@ -43,13 +51,62 @@ function CategorySidebar({
           break;
         }
         if (!next.group) {
-          set.add(cat.uuid);
+          withChildren.add(cat.uuid);
           break;
         }
       }
     }
-    return set;
+
+    const allDescendantsMap = new Map<string, string[]>();
+    const directChildrenMap = new Map<string, string[]>();
+
+    for (let i = 0; i < categories.length; i++) {
+      const cat = categories[i];
+      if (!cat.group || !withChildren.has(cat.uuid)) {
+        continue;
+      }
+      let directIndent = Infinity;
+      const descendantEntries: { uuid: string; indentation: number }[] = [];
+      for (let j = i + 1; j < categories.length; j++) {
+        const next = categories[j];
+        if (next.indentation <= cat.indentation) {
+          break;
+        }
+        if (next.group && withChildren.has(next.uuid)) {
+          descendantEntries.push({
+            uuid: next.uuid,
+            indentation: next.indentation,
+          });
+          if (next.indentation < directIndent) {
+            directIndent = next.indentation;
+          }
+        }
+      }
+      if (descendantEntries.length > 0) {
+        allDescendantsMap.set(
+          cat.uuid,
+          descendantEntries.map((entry) => entry.uuid),
+        );
+        directChildrenMap.set(
+          cat.uuid,
+          descendantEntries
+            .filter((entry) => entry.indentation === directIndent)
+            .map((entry) => entry.uuid),
+        );
+      }
+    }
+
+    return {
+      groupsWithChildren: withChildren,
+      descendantGroupsMap: allDescendantsMap,
+      directChildGroupsMap: directChildrenMap,
+    };
   }, [categories]);
+
+  const collapsedSet = useMemo(
+    () => new Set(collapsedCategories),
+    [collapsedCategories],
+  );
 
   const showCategory = useCallback(
     (ev: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
@@ -77,6 +134,25 @@ function CategorySidebar({
     [dispatch],
   );
 
+  const toggleSubtreeCollapsed = useCallback(
+    (groupUuid: string, collapsed: boolean) => {
+      const ids = collapsed
+        ? descendantGroupsMap.get(groupUuid)
+        : [groupUuid, ...(directChildGroupsMap.get(groupUuid) || [])];
+      if (!ids || !ids.length) {
+        return;
+      }
+      dispatch({
+        type: ACTION_SETTINGS_SET_CATEGORIES_COLLAPSED,
+        payload: {
+          ids,
+          collapsed,
+        },
+      });
+    },
+    [dispatch, descendantGroupsMap, directChildGroupsMap],
+  );
+
   return (
     <div className={styles.sidebarWrap}>
       <div className={styles.sidebarHeader}>
@@ -102,6 +178,15 @@ function CategorySidebar({
           collapsedCategories,
           ({ uuid, name, group, indentation, icon }, i, groupClosed) => {
             const hasChildren = group && groupsWithChildren.has(uuid);
+            const directGroups = group ? directChildGroupsMap.get(uuid) : undefined;
+            const hasSubtreeGroups = Boolean(directGroups && directGroups.length > 0);
+            const isGroupCollapsed = collapsedSet.has(uuid);
+            const hasCollapsedSubgroups =
+              isGroupCollapsed ||
+              Boolean(
+                directGroups && directGroups.some((id) => collapsedSet.has(id)),
+              );
+
             return (
               <Row
                 key={uuid}
@@ -121,21 +206,46 @@ function CategorySidebar({
                 {hasChildren && (
                   <>
                     <span className={styles.spacer} />
-                    {collapsedCategories.includes(uuid) ? (
+                    {hasSubtreeGroups && (
                       <button
+                        type="button"
+                        className={styles.showHide}
+                        onClick={() =>
+                          toggleSubtreeCollapsed(uuid, !hasCollapsedSubgroups)
+                        }
+                        data-tooltip={
+                          hasCollapsedSubgroups ? 'Expand All' : 'Collapse All'
+                        }
+                        aria-label={
+                          hasCollapsedSubgroups
+                            ? `Expand all in ${name}`
+                            : `Collapse all in ${name}`
+                        }
+                      >
+                        {hasCollapsedSubgroups ? '+' : '−'}
+                      </button>
+                    )}
+                    {isGroupCollapsed ? (
+                      <button
+                        type="button"
                         className={styles.showHide}
                         name={uuid}
                         onClick={showCategory}
+                        data-tooltip={`Expand ${name}`}
+                        aria-label={`Expand ${name}`}
                       >
-                        Show
+                        ▸
                       </button>
                     ) : (
                       <button
+                        type="button"
                         className={styles.showHide}
                         name={uuid}
                         onClick={hideCategory}
+                        data-tooltip={`Collapse ${name}`}
+                        aria-label={`Collapse ${name}`}
                       >
-                        Hide
+                        ▾
                       </button>
                     )}
                   </>
