@@ -32,12 +32,13 @@ function MonthContainer(props: Props) {
     numberFormatter,
     collapsedCategories,
     defaultOverspendRollover = false,
+    initialVisible = false,
   } = props;
   const isVisible = useIsVisible();
   const setVisibleMonth = useSetVisibleMonth();
   const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
-  const [shouldRenderContent, setShouldRenderContent] = useState(false);
+  const [visible, setVisible] = useState(initialVisible);
+  const [shouldRenderContent, setShouldRenderContent] = useState(initialVisible);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [copiedCategoryIds, setCopiedCategoryIds] = useState<Set<string>>(
     () => new Set(),

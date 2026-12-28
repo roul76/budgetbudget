@@ -12,5 +12,6 @@ export { default as Button } from './Button';
 export { default as InfiniteSlider } from './InfiniteSlider';
 export { default as ScrollBarDimensionProvider } from './ScrollBarDimensionProvider';
 export { default as ConfirmDialog } from './ConfirmDialog';
+export { default as MoneyMoneySyncStatus } from './MoneyMoneySyncStatus';
 export * from './TabBar';
 export type ScrollTo = ScrollToT;

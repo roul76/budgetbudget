@@ -2,9 +2,8 @@ import React, { Dispatch, useCallback } from 'react';
 import { Action, BudgetState } from '../../budget';
 import { NumberFormatter, useMenu, useSave } from '../../lib';
 import { MoneyMoneyRes } from '../../moneymoney';
-
-const Settings = React.lazy(() => import('../Settings'));
-const Budget = React.lazy(() => import('../Budget'));
+import Settings from '../Settings';
+import Budget from '../Budget';
 
 type MainViewProps = {
   view: 'budget' | 'settings';

@@ -24,13 +24,14 @@ type Props = {
 };
 
 const LOAD_MORE_THRESHOLD = 500;
-const SWIPE_START_THRESHOLD = 6;
-const MIN_SWIPE_INTERVAL_MS = 180;
-const ANIMATION_DURATION_MS = 380;
+const SWIPE_START_THRESHOLD = 10;
+const SWIPE_RELEASE_THRESHOLD = 4;
+const MIN_SWIPE_INTERVAL_MS = 260;
+const ANIMATION_DURATION_MS = 420;
 const DEFAULT_SIDEBAR_WIDTH = 240;
 
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
+function easeOutQuart(t: number): number {
+  return 1 - Math.pow(1 - t, 4);
 }
 
 export default function InfiniteSlider({
@@ -53,10 +54,11 @@ export default function InfiniteSlider({
     DEFAULT_SIDEBAR_WIDTH,
   );
 
-  /* Track gesture peak velocity to distinguish new trackpad swipes from macOS momentum decay */
+  /* Track gesture state so one continuous trackpad swipe advances strictly one month */
   const lastAbsDeltaXRef = useRef<number>(0);
   const lastTriggerTimeRef = useRef<number>(0);
   const lastDirectionRef = useRef<number>(0);
+  const gestureConsumedRef = useRef<boolean>(false);
 
   useEffect(() => {
     const container = scrollContainerRef.current;
@@ -134,7 +136,7 @@ export default function InfiniteSlider({
       const step = (currentTime: number) => {
         const elapsed = currentTime - startTime;
         const progress = Math.min(elapsed / duration, 1);
-        const eased = easeOutCubic(progress);
+        const eased = easeOutQuart(progress);
 
         container.scrollLeft = startLeft + distance * eased;
 
@@ -180,6 +182,9 @@ export default function InfiniteSlider({
 
           if (behaviour === 'smooth') {
             animateScrollTo(destination);
+          } else if ((behaviour as string) === 'instant') {
+            container.scrollLeft = destination;
+            targetIndexRef.current = null;
           } else {
             if (animRafRef.current !== null) {
               window.cancelAnimationFrame(animRafRef.current);
@@ -205,6 +210,7 @@ export default function InfiniteSlider({
     const handleWheel = (ev: WheelEvent) => {
       if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) {
         lastAbsDeltaXRef.current = 0;
+        gestureConsumedRef.current = false;
         return;
       }
 
@@ -214,23 +220,31 @@ export default function InfiniteSlider({
       const direction = ev.deltaX > 0 ? 1 : -1;
       const now = performance.now();
 
-      const isAccelerating = absDeltaX > lastAbsDeltaXRef.current + 2;
       const isDirectionChanged =
         direction !== lastDirectionRef.current && lastDirectionRef.current !== 0;
 
-      lastAbsDeltaXRef.current = absDeltaX;
-
-      if (absDeltaX < SWIPE_START_THRESHOLD) {
-        return;
+      if (isDirectionChanged) {
+        gestureConsumedRef.current = false;
+      } else if (absDeltaX <= SWIPE_RELEASE_THRESHOLD) {
+        gestureConsumedRef.current = false;
       }
 
-      if (!isAccelerating && !isDirectionChanged) {
+      const isNewSpike =
+        !gestureConsumedRef.current &&
+        absDeltaX >= SWIPE_START_THRESHOLD &&
+        absDeltaX >= lastAbsDeltaXRef.current;
+
+      lastAbsDeltaXRef.current = absDeltaX;
+
+      if (!isNewSpike && !isDirectionChanged) {
         return;
       }
 
       if (now - lastTriggerTimeRef.current < MIN_SWIPE_INTERVAL_MS) {
         return;
       }
+
+      gestureConsumedRef.current = true;
 
       const monthsWrap = monthsWrapRef.current;
       const firstMonth = monthsWrap?.children[0] as HTMLElement | undefined;

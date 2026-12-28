@@ -33,7 +33,10 @@ export default function CategorySettings({
   moneyMoney: MoneyMoneyRes;
 }) {
   const [categories] = readCategories();
-  const hiddenCategories = props.state.settings.hiddenCategories || [];
+  const hiddenCategories = useMemo(
+    () => props.state.settings.hiddenCategories || [],
+    [props.state.settings.hiddenCategories],
+  );
   const hiddenSet = useMemo(() => new Set(hiddenCategories), [hiddenCategories]);
   const incomeIds = useMemo(
     () => new Set(props.state.settings.incomeCategories.map(({ id }) => id)),

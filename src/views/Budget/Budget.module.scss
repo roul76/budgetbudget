@@ -82,6 +82,10 @@ button.monthListEntry {
   }
 }
 
+.headerSyncStatus {
+  margin-right: 0.6rem;
+}
+
 .currentMonthListEntry {
   transition: none;
   border-bottom-color: rgba(var(--accent-colors), 1);

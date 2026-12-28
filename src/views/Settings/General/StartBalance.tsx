@@ -13,7 +13,8 @@ function RecalculateButton({
   update,
   readAccounts,
   readTransactions,
-}: Pick<MoneyMoneyRes, 'readAccounts' | 'readTransactions'> & {
+  isSyncing,
+}: Pick<MoneyMoneyRes, 'readAccounts' | 'readTransactions' | 'isSyncing'> & {
   settings: Props['state']['settings'];
   update: (payload: number) => void;
 }) {
@@ -33,7 +34,12 @@ function RecalculateButton({
   }, [allAccounts, transactions, update, accounts]);
 
   return (
-    <Button className={styles.recalculateButton} onClick={recalculate}>
+    <Button
+      type="button"
+      disabled={isSyncing}
+      className={styles.recalculateButton}
+      onClick={recalculate}
+    >
       Re-Calculate
     </Button>
   );

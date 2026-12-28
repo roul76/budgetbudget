@@ -46,6 +46,22 @@
   }
 }
 
+.headerTitle {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.headerSyncStatus {
+  margin-left: auto;
+  margin-right: 0.6rem;
+}
+
+.footerSyncStatus {
+  margin-right: auto;
+}
+
 .setting {
   margin: 0.9rem 0;
   display: flex;

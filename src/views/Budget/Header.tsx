@@ -9,14 +9,16 @@ import React, {
 import classNames from 'classnames';
 import addMonths from 'date-fns/addMonths';
 import format from 'date-fns/format';
-import { Header } from '../../components';
+import { Header, MoneyMoneySyncStatus } from '../../components';
 import { useVisibleMonths, formatDateKey, useMonths, getToday } from '../../lib';
 import styles from './Budget.module.scss';
+import { MoneyMoneyRes } from '../../moneymoney';
 
 type Props = {
   onClick: (key: string) => void;
   scrollRef: MutableRefObject<((target: HTMLDivElement) => void) | null>;
   scrollContainerRef?: MutableRefObject<HTMLDivElement | null>;
+  moneyMoney?: MoneyMoneyRes;
 };
 
 function isHTMLElement(target: EventTarget): target is HTMLElement {
@@ -43,6 +45,7 @@ export default function BudgetHeader({
   scrollRef,
   scrollContainerRef,
   onClick,
+  moneyMoney,
 }: Props) {
   const months: { date: Date; key: string }[] = useMonths();
   const handleClick = useCallback(
@@ -184,6 +187,10 @@ export default function BudgetHeader({
       >
         Today
       </button>
+      <MoneyMoneySyncStatus
+        moneyMoney={moneyMoney}
+        className={styles.headerSyncStatus}
+      />
     </Header>
   );
 }

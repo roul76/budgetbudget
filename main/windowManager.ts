@@ -7,6 +7,7 @@ import {
   OpenExternalOptions,
 } from 'electron';
 import { join } from 'path';
+import { promises as fsPromises } from 'fs';
 import { Settings } from '../src/shared/settings';
 import { View } from '../src/shared/types';
 
@@ -144,6 +145,34 @@ export default function createWindowManager(
     }
 
     win.webContents.initialView = initialView;
+    if (
+      (initialView.type === 'budget' || initialView.type === 'settings') &&
+      initialView.file
+    ) {
+      (win.webContents as any).preloadedInitPromise = fsPromises
+        .readFile(initialView.file, 'utf8')
+        .then((raw: string) => {
+          const parsed = JSON.parse(raw);
+          const settings = parsed?.settings;
+          let cachedSnapshot: unknown = null;
+          if (
+            settings &&
+            Array.isArray(settings.accounts) &&
+            typeof settings.startDate === 'number'
+          ) {
+            const d = new Date(settings.startDate);
+            const startDateStr = `${d.getFullYear()}-${String(
+              d.getMonth() + 1,
+            ).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const getSnap = (app as any).getMoneyMoneyCachedSnapshot;
+            if (typeof getSnap === 'function') {
+              cachedSnapshot = getSnap(settings.accounts, startDateStr);
+            }
+          }
+          return { rawBudget: parsed, cachedSnapshot };
+        })
+        .catch(() => null);
+    }
     broadcast('WINDOW_CREATED');
     registerWindow(win, initialView.file);
 
@@ -158,7 +187,15 @@ export default function createWindowManager(
     });
   }
 
-  ipcMain.handle('INIT', (ev): View => {
+  ipcMain.handle('INIT', async (ev) => {
+    const preloaded = await ((ev.sender as any).preloadedInitPromise || null);
+    if (preloaded) {
+      return {
+        ...ev.sender.initialView,
+        preloadedBudget: preloaded.rawBudget,
+        preloadedSnapshot: preloaded.cachedSnapshot,
+      };
+    }
     return ev.sender.initialView;
   });
   ipcMain.on('QUIT', (ev) => {
@@ -197,6 +234,16 @@ export default function createWindowManager(
   });
   ipcMain.handle('MENU_FILE_OPEN_EXISTING', (_, file: string) => {
     createWindow({ type: 'budget', file });
+  });
+  ipcMain.on('ABORT_TO_WELCOME', (ev) => {
+    const win = getWindow(ev.sender);
+    if (!win || win.isDestroyed()) {
+      return;
+    }
+    unregisterWindow(win);
+    registerWindow(win, undefined);
+    win.setRepresentedFilename('');
+    win.setDocumentEdited(false);
   });
 
   return {
